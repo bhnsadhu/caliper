@@ -122,7 +122,7 @@ export function App() {
   const shown = useMemo(() => (example ? { ...me, ...sampleBody } : me), [example, me]);
   const start = () => go("size");
   return (
-    <>
+    <main>
       <div className="split" data-step={step}>
         <Stage ref={stage} shot={look.shot} label={look.label}>
           <div className="plate" data-on={look.plate || undefined}>
@@ -148,7 +148,7 @@ export function App() {
             />
           )}
         </Stage>
-        <main className="column">
+        <div className="column">
           {step !== "home" && (
             <nav className="top">
               <a
@@ -182,7 +182,7 @@ export function App() {
             />
           )}
           {step === "guess" && friend && <Guess rings={friend.rings} fat={friend.fat} onLook={setLook} onStart={start} />}
-        </main>
+        </div>
         {step === "home" && (
           <p className="wordmark" aria-hidden="true">
             <span>
@@ -195,7 +195,7 @@ export function App() {
         )}
       </div>
       {step === "home" && <Below onStart={start} />}
-    </>
+    </main>
   );
 }
 

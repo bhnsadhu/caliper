@@ -1,11 +1,12 @@
-// Walks through the real app in Chrome with a pretend camera: node scripts/e2e.mjs [address] [home|example|photos|camera|friends]
+// Walks through the real app in Chrome with a pretend camera: node scripts/e2e.mjs [address] [home|access|example|photos|camera|friends]
 // Without an address it serves the production build from dist/.
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { chromium } from "playwright-core";
+import { chromium, webkit } from "playwright-core";
 
 const SCANNED = JSON.parse(readFileSync("src/model/example.json", "utf8"));
 const standIn = readFileSync("scripts/standin.js", "utf8");
+const axe = readFileSync("node_modules/axe-core/axe.min.js", "utf8");
 let base = process.argv[2];
 let server;
 if (!base) {
@@ -13,7 +14,8 @@ if (!base) {
   base = "http://localhost:5398/";
   for (let i = 0; i < 150 && !(await fetch(base).catch(() => null))?.ok; i++) await new Promise((r) => setTimeout(r, 200));
 }
-const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--mute-audio"] });
+// WEBKIT=<path to a Playwright WebKit build> runs it in Safari's engine instead
+const browser = process.env.WEBKIT ? await webkit.launch({ executablePath: process.env.WEBKIT, headless: true }) : await chromium.launch({ channel: "chrome", headless: true, args: ["--mute-audio"] });
 let failed = 0;
 const ok = (what, pass, seen = "") => {
   if (!pass) failed++;
@@ -48,11 +50,68 @@ const picture = (page, w, h, pose = {}) =>
     async ([w, h, pose]) => {
       const el = Object.assign(document.createElement("canvas"), { width: w, height: h });
       (await (window.someone ??= window.standIn("/example/outline.png"))).draw(el, pose);
-      return el.toDataURL("image/jpeg", 0.92).split(",")[1];
+      if (!pose.sideways) return el.toDataURL("image/jpeg", 0.92).split(",")[1];
+      const on = Object.assign(document.createElement("canvas"), { width: h, height: w });
+      const c = on.getContext("2d");
+      c.translate(0, w);
+      c.rotate(-Math.PI / 2);
+      c.drawImage(el, 0, 0);
+      return on.toDataURL("image/jpeg", 0.92).split(",")[1];
     },
     [w, h, pose],
   );
+/** Phones save upright photos lying on their side, with a note (Exif orientation 6) that says so. */
+const noteSideways = (jpg) => {
+  const b = Buffer.from(jpg, "base64");
+  const note = Buffer.from("ffe10022" + "457869660000" + "4d4d002a00000008" + "0001" + "011200030000000100060000" + "00000000", "hex");
+  return Buffer.concat([b.subarray(0, 2), note, b.subarray(2)]).toString("base64");
+};
 const choose = async (page, jpg) => page.locator("input[type=file]").setInputFiles({ name: "me.jpg", mimeType: "image/jpeg", buffer: Buffer.from(jpg, "base64") });
+
+/** Every screen, in both colour schemes, through the axe accessibility checker. */
+async function access() {
+  const { context, page } = await visit();
+  const check = async (where) => {
+    await page.waitForTimeout(1200);
+    for (const colorScheme of ["light", "dark"]) {
+      await page.emulateMedia({ colorScheme });
+      await page.waitForTimeout(400);
+      await page.evaluate(axe);
+      const found = await page.evaluate(() =>
+        window.axe
+          .run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] })
+          .then((r) => r.violations.flatMap((v) => v.nodes.slice(0, 3).map((n) => `${v.id} ${n.target}`))),
+      );
+      ok(`access: ${where}, ${colorScheme}`, !found.length, found.join(" | "));
+    }
+  };
+  // walk down the page first, so everything has arrived
+  for (let y = 0; y < 9000; y += 600) {
+    await page.evaluate((y) => scrollTo(0, y), y);
+    await page.waitForTimeout(60);
+  }
+  await page.waitForTimeout(1500);
+  await check("home");
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.getByRole("button", { name: "Take a photo" }).first().click();
+  await check("size");
+  await page.goBack();
+  await giveSize(page);
+  await check("photo");
+  await page.goto(base);
+  await page.getByRole("button", { name: "Try it on an example" }).click();
+  await page.locator(".number").waitFor({ timeout: 60_000 });
+  await check("result");
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.getByRole("button", { name: "Let a friend guess" }).click();
+  await page.getByText("Link copied").waitFor({ timeout: 5000 });
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  await page.goto("about:blank");
+  await page.goto(base + new URL(link).hash);
+  await page.getByRole("heading", { name: "Guess the body fat" }).waitFor({ timeout: 5000 });
+  await check("guess");
+  await context.close();
+}
 
 async function home() {
   const { context, page, log } = await visit("", { width: 1280, height: 800 });
@@ -102,6 +161,7 @@ async function photos() {
   await page.getByText("Everything is loaded").waitFor({ timeout: 60_000 });
   const jpgs = [];
   for (const [w, h] of [[1001, 1501], [577, 1023], [2400, 3200]]) jpgs.push([w, h, await picture(page, w, h)]);
+  jpgs.push(["sideways 1200", 1600, noteSideways(await picture(page, 1200, 1600, { sideways: true }))]);
   const empty = await picture(page, 800, 1200, { nobody: true });
   const close = await picture(page, 800, 1200, { size: 1.2, y: 0.25 });
   // from here on there is no network at all
@@ -132,8 +192,8 @@ async function camera() {
     const el = Object.assign(document.createElement("canvas"), { width: 720, height: 1280 });
     const start = performance.now();
     window.spoken = [];
-    window.speechSynthesis.speak = (u) => u.text && window.spoken.push(u.text);
-    navigator.mediaDevices.getUserMedia = async (want) => {
+    SpeechSynthesis.prototype.speak = (u) => u.text && window.spoken.push(u.text);
+    MediaDevices.prototype.getUserMedia = async (want) => {
       if (want.audio) throw new Error("asked for a microphone");
       const someone = await window.standIn("/example/outline.png");
       const loop = () => {
@@ -191,7 +251,7 @@ async function friends() {
 }
 
 const only = process.argv[3];
-const parts = { home, example, photos, camera, friends };
+const parts = { home, access, example, photos, camera, friends };
 await Promise.all(Object.entries(parts).filter(([k]) => !only || only === k).map(([k, run]) => run().catch((e) => ok(`${k} finished`, false, e.message.split("\n").slice(0, 3).join(" ")))));
 await browser.close();
 server?.kill();
