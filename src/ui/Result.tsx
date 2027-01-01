@@ -52,7 +52,7 @@ export function Result({ me, onMe, capture, scanned, earlier, onSave, onForget, 
   const now = useMemo(() => estimate(person, capture.girths, { waist, group: me.group, shift: me.shift }), [person, capture, waist, me.group, me.shift]);
   const plain = useMemo(() => estimate(person, capture.girths, { waist, group: me.group }), [person, capture, waist, me.group]);
 
-  const girths = useMemo<Girths>(() => ({ ...capture.girths, waist: now.waist, hip: now.hip }), [capture, now.waist, now.hip]);
+  const girths = useMemo<Girths>(() => (waist ? { ...capture.girths, waist } : capture.girths), [capture, waist]);
   const { rings } = capture;
   useEffect(() => {
     const tags = tagsFor(rings, me.h, me.units, lit && lit !== "waist" && lit !== "hip" ? ["waist", "hip", lit] : ["waist", "hip"], girths);
@@ -101,10 +101,15 @@ export function Result({ me, onMe, capture, scanned, earlier, onSave, onForget, 
           <li key={k} onPointerEnter={() => setLit(k)} onPointerLeave={() => setLit(null)}>
             <span>{name}</span>
             <b>{showGirth(girths[k], me.units)}</b>
-            {scanned && <small>{showGirth(scanned[k], me.units)} by 3D scanner</small>}
+            {scanned && <small>{showGirth(scanned[k], me.units)} on the scanner</small>}
           </li>
         ))}
       </ul>
+      <p>
+        {scanned
+          ? `This is one of the ${report.girths.all.people} volunteers kept out of training, so the scanner's own numbers are known. Their age wasn't written down. This reading assumes ${me.age}.`
+          : `Girths are given the way a 3D body scanner takes them. Waist is usually off by about ${showGirth(report.girths.all.photo.waist, me.units)}.`}
+      </p>
       <p>
         That makes {showWeight((fat / 100) * me.w, me.units)} of fat and {showWeight((1 - fat / 100) * me.w, me.units)} of everything else.
       </p>

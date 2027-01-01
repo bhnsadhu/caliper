@@ -32,9 +32,24 @@ interface Seen {
   issue: Issue | null;
   cut: Cut;
 }
+/** A drawn outline is white on black, and on the stage only the white should show. */
+function lift(image: ImageBitmap): Promise<ImageBitmap> {
+  const el = document.createElement("canvas");
+  el.width = image.width;
+  el.height = image.height;
+  const c = el.getContext("2d")!;
+  c.drawImage(image, 0, 0);
+  const d = c.getImageData(0, 0, el.width, el.height);
+  for (let i = 0; i < d.data.length; i += 4) {
+    d.data[i + 3] = d.data[i];
+    d.data[i] = d.data[i + 1] = d.data[i + 2] = 255;
+  }
+  c.putImageData(d, 0, 0);
+  return createImageBitmap(el);
+}
 async function look(image: ImageBitmap, drawn: boolean): Promise<Seen> {
   const { width, height } = image;
-  const keep = await createImageBitmap(image);
+  const keep = drawn ? await lift(image) : await createImageBitmap(image);
   const { out } = await engine.outline(image, drawn);
   if (!out) throw new Refused("nobody");
   const { aligned, points, w, h } = out;

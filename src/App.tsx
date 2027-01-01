@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { Girths } from "./body/trace";
+import { LEVEL, rowAt, type Girths } from "./body/trace";
 import { analyse, openPhoto, Refused, type Capture, type Shots } from "./lib/analyse";
 import { packRings, readGuess, toText } from "./lib/pack";
+import { showGirth, type Units } from "./lib/units";
 import { keepProfile, keepSaved, loadProfile, loadSaved, type Profile, type Saved } from "./lib/store";
 import { Camera } from "./ui/Camera";
 import { Below } from "./ui/Below";
@@ -69,11 +70,11 @@ export function App() {
       try {
         const c = await analyse(input, who.sex!, who.h, who.w);
         stamp.current = Date.now();
+        setCapture(c);
         setLook({ ...NOTHING, label: "Your photo being cut into slices.", shot: { ...NOTHING.shot, rings: c.rings, cut: c.cut } });
         // let the stage take the shot before the cut starts
         await new Promise((r) => requestAnimationFrame(r));
         await stage.current!.read(READ_MS, setSlice);
-        setCapture(c);
         go("result", true);
       } catch (e) {
         if (!(e instanceof Refused)) console.error(e);
@@ -164,7 +165,7 @@ export function App() {
           {(step === "photo" || step === "camera") && (
             <Photo me={me} problem={problem} onCamera={() => go("camera")} onFile={(f) => void onFile(f)} onLook={setLook} />
           )}
-          {step === "reading" && <Reading slice={slice} loaded={loaded} />}
+          {step === "reading" && <Reading slice={slice} loaded={loaded} capture={capture} units={me.units} />}
           {step === "result" && capture && (
             <Result
               me={shown}
@@ -198,13 +199,34 @@ export function App() {
 
 const sampleBody = { sex: sample.sex as "male" | "female", age: sample.age, h: sample.h, w: sample.w, group: undefined, shift: undefined };
 
-function Reading({ slice, loaded }: { slice: number; loaded: { got: number; all: number } }) {
+/** Row by row, what the cut passes on its way down. */
+const PASSES: [keyof Girths, string, number][] = [
+  ["bicep", "Upper arm", LEVEL.chest - 0.03],
+  ["chest", "Chest", LEVEL.chest],
+  ["waist", "Waist", LEVEL.waist],
+  ["hip", "Hips", LEVEL.hip],
+  ["thigh", "Thigh", LEVEL.thigh],
+  ["calf", "Calf", LEVEL.calf],
+];
+function Reading({ slice, loaded, capture, units }: { slice: number; loaded: { got: number; all: number }; capture: Capture | null; units: Units }) {
   const waiting = loaded.got < loaded.all;
   const mb = (n: number) => (n / 1e6).toFixed(0);
   return (
-    <section className="panel" aria-live="polite">
+    <section className="panel">
       <h1>{slice ? "Cutting slices" : "Finding you"}</h1>
-      <p className="lead">{slice ? `${Math.min(96, slice + 1)} of 96` : waiting ? `Fetching the model first, ${mb(loaded.got)} of ${mb(loaded.all)} MB. It only happens once.` : "Tracing your outline."}</p>
+      <p className="lead" role="status">
+        {slice ? `${Math.min(96, slice + 1)} of 96` : waiting ? `Fetching the model first, ${mb(loaded.got)} of ${mb(loaded.all)} MB. It only happens once.` : "Tracing your outline."}
+      </p>
+      {slice > 0 && capture && (
+        <ul className="passes">
+          {PASSES.map(([k, name, level]) => (
+            <li key={k} data-on={slice >= rowAt(level) || undefined}>
+              <span>{name}</span>
+              <b>{showGirth(capture.girths[k], units)}</b>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
