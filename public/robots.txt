@@ -16,7 +16,12 @@ User-agent: ImagesiftBot
 User-agent: omgili
 Disallow: /
 
-# Search engines: the page yes, query-string variants no.
+# Search engines: the page yes, query-string variants and the big model files no.
 User-agent: *
 Allow: /
 Disallow: /*?*
+Disallow: /assets/*.task
+Disallow: /assets/*.wasm
+Disallow: /assets/*.bin
+
+Sitemap: https://caliper.bhanusadhu.com/sitemap.xml
