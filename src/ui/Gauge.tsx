@@ -9,6 +9,7 @@ const AVERAGE = Math.round(report.photo.all.miss * 10) / 10;
 const WAYS = [
   ["Caliper, from a photo", report.reach.photo],
   ["Caliper, with your own tape", report.reach.tape],
+  ["Caliper, without the photo", report.reach.size],
   ["Height and waist formula (RFM)", report.reach.rfm],
   ["BMI formula", report.reach.bmi],
 ] as const;
@@ -74,7 +75,7 @@ export function Gauge() {
       <div className="measure-head">
         <h2>How close it gets</h2>
         <p className="lead">
-          Slide the jaws. This is how many people land within <b>{points} points</b> of a hospital DXA scanner.
+          Slide the jaws. This is how many people land within <b>{`${points}\u00a0points`}</b> of a hospital DXA scanner.
         </p>
       </div>
       <div

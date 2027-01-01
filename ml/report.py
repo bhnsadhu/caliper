@@ -188,6 +188,17 @@ def through_a_photo(t, moments):
     return waist, hip
 
 
+def size_says(t):
+    """Waist and hips of the average person of this size and age: what the app would have to go on without a photo."""
+    out = np.zeros((len(t), 2))
+    for male in (0, 1):
+        k = (t.male == male).values
+        q = t[k]
+        x = np.column_stack([size_terms(q), q.age / 50])
+        out[k] = x @ np.linalg.lstsq(x, q[["waist", "hip"]].values, rcond=None)[0]
+    return out.T
+
+
 def offsets(p, t):
     """The scanner's waist and hip minus the CDC's tape, for people of the same size."""
     b = pd.read_csv(girths.DATA / "train.csv").drop_duplicates("subject_id")
@@ -305,6 +316,16 @@ def main():
     photo["repeat"] = round(float(np.sqrt(np.einsum("ij,jk,ik->i", slope, noise, slope)).mean()), 2)
     print("photo              ", photo, "| 2 in 3 within", round(scale, 3), "sd")
 
+    # what the photo adds: the same networks again, told only height, weight, age and sex
+    blind = t.copy()
+    blind.loc[hips, "waist"], blind.loc[hips, "hip"] = size_says(h)
+    size = run_folds(parts, blind)[hips, 0]
+    odd = np.abs(h.waist.values - size_says(h)[0])
+    far = odd >= np.quantile(odd, 0.8)
+    miss = lambda est: round(float(np.abs(est - h.y.values)[far].mean()), 2)
+    unusual = dict(n=int(far.sum()), size=miss(size), photo=round(float(np.mean([np.abs(r - h.y.values)[far].mean() for r in runs])), 2), tape=miss(tape[hips, 0]))
+    print("no photo           ", score(size, h), "| waists furthest from usual", unusual)
+
     # ancestry: how much higher the networks read for one group than for everyone scanned in those years
     names = {1: "mexican", 2: "hispanic", 3: "white", 4: "black", 6: "asian"}
     groups = {}
@@ -340,11 +361,13 @@ def main():
         tape=score(tape[hips, 0], h),
         tapeEveryone=score(tape[:, 0], t),
         photo=photo,
+        size=score(size, h),
+        unusual=unusual,
         bmi=score(bmi_formula(h).values, h),
         rfm=score(rfm(h).values, h),
         water=dict(**water, cdcBias=water_cdc),
         reach=dict(
-            photo=reach(np.concatenate(runs), everyone), tape=reach(tape[hips, 0], h),
+            photo=reach(np.concatenate(runs), everyone), tape=reach(tape[hips, 0], h), size=reach(size, h),
             rfm=reach(rfm(h).values, h, level=True), bmi=reach(bmi_formula(h).values, h, level=True),
         ),  # fmt: skip
         dots=[[round(float(runs[0][i]), 1), round(float(h.y[i]), 1), int(h.male[i])] for i in pick],
