@@ -68,6 +68,13 @@ const noteSideways = (jpg) => {
 };
 const choose = async (page, jpg) => page.locator("input[type=file]").setInputFiles({ name: "me.jpg", mimeType: "image/jpeg", buffer: Buffer.from(jpg, "base64") });
 
+/** Lets the page copy a link and the test read it. Safari's engine can't be asked for that, so there the copy is caught on its way out. */
+const allowCopy = (context, page) =>
+  process.env.WEBKIT
+    ? page.evaluate(() => void (Clipboard.prototype.writeText = async (text) => void (window.copied = text)))
+    : context.grantPermissions(["clipboard-read", "clipboard-write"]);
+const copied = (page) => page.evaluate(() => window.copied ?? navigator.clipboard.readText());
+
 /** Every screen, in both colour schemes, through the axe accessibility checker. */
 async function access() {
   const { context, page } = await visit();
@@ -102,10 +109,10 @@ async function access() {
   await page.getByRole("button", { name: "Try it on an example" }).click();
   await page.locator(".number").waitFor({ timeout: 60_000 });
   await check("result");
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await allowCopy(context, page);
   await page.getByRole("button", { name: "Let a friend guess" }).click();
   await page.getByText("Link copied").waitFor({ timeout: 5000 });
-  const link = await page.evaluate(() => navigator.clipboard.readText());
+  const link = await copied(page);
   await page.goto("about:blank");
   await page.goto(`${base}guess${new URL(link).hash}`);
   await page.getByRole("heading", { name: "Guess the body fat" }).waitFor({ timeout: 5000 });
@@ -155,6 +162,20 @@ async function example() {
   await context.close();
 }
 
+/** Someone types a waist 6 cm over what the photo shows, then one that can't be right. */
+async function ownTape(page) {
+  const box = page.getByLabel(/^Waist by tape/);
+  const [shown, before] = [Number.parseFloat(await box.getAttribute("placeholder")), await number(page)];
+  await box.fill(String(shown + 6));
+  const said = await page.getByRole("status").filter({ hasText: "On a tape" }).innerText();
+  const used = Number.parseFloat(said.split("uses ")[1]);
+  ok("own tape: meets the photo about halfway", used > shown + 2 && used < shown + 4 && (await number(page)) > before, `${shown} and ${(shown + 6).toFixed(1)} give ${used} cm`);
+  await box.fill(String(shown + 30));
+  ok("own tape: a wild one is questioned and left out", (await page.getByText("so it is left out").isVisible()) && (await number(page)) === before);
+  await box.fill("");
+  ok("own tape: and can be taken back", (await number(page)) === before);
+}
+
 async function photos() {
   const { context, page, log } = await visit();
   await giveSize(page);
@@ -172,6 +193,7 @@ async function photos() {
     await page.locator(".number").waitFor({ timeout: 30_000 });
     const waist = await girth(page, "Waist");
     ok(`photo ${w} x ${h}, offline: waist within 3 cm of the scanner`, Math.abs(waist - SCANNED.scanned.waist) < 3, `${waist} cm, ${await number(page)}%`);
+    if (jpg === jpgs[0][2]) await ownTape(page);
     await page.getByRole("button", { name: "Take another" }).click();
   }
   ok("photos: nothing was asked of any server", log.asked.filter((r) => !/blob:|data:/.test(r)).length === 0, log.asked.slice(0, 3).join(" "));
@@ -226,13 +248,13 @@ async function camera() {
 
 async function friends() {
   const { context, page } = await visit();
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await allowCopy(context, page);
   await page.getByRole("button", { name: "Try it on an example" }).click();
   await page.locator(".number").waitFor({ timeout: 60_000 });
   const fat = await number(page);
   await page.getByRole("button", { name: "Let a friend guess" }).click();
   await page.getByText("Link copied").waitFor({ timeout: 5000 });
-  const link = await page.evaluate(() => navigator.clipboard.readText());
+  const link = await copied(page);
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save the picture" }).click()]);
   ok("friends: a picture to keep", download.suggestedFilename() === "caliper.png");
   await context.close();

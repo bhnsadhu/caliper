@@ -27,6 +27,8 @@ const LIST: [keyof Girths, string][] = [
   ["bicep", "Upper arm"],
 ];
 const one = (v: number) => v.toFixed(1);
+/** A tape and a photo of one waist hardly ever differ by more than this, in cm: three standard deviations. Past it, one of them went wrong. */
+const TOO_FAR = 13.5;
 
 interface Props {
   me: Profile;
@@ -47,13 +49,15 @@ export function Result({ me, onMe, capture, scanned, earlier, onSave, onForget, 
   const [lit, setLit] = useState<keyof Girths | null>(null);
   const sex = me.sex!;
   const person = useMemo(() => ({ sex, age: me.age, h: me.h, w: me.w }), [sex, me.age, me.h, me.w]);
+  /** the waist the photo shows, as a tape would read it */
+  const shown = useMemo(() => estimate(person, capture.girths).waist, [person, capture]);
   const typed = readGirth(tape, me.units);
-  const waist = typed && typed > 45 && typed < 180 ? typed : undefined;
+  const taped = typed && typed > 45 && typed < 180 ? typed : undefined;
+  const far = taped !== undefined && Math.abs(taped - shown) > TOO_FAR;
+  const waist = far ? undefined : taped;
   const now = useMemo(() => estimate(person, capture.girths, { waist, group: me.group, shift: me.shift }), [person, capture, waist, me.group, me.shift]);
   const plain = useMemo(() => estimate(person, capture.girths, { waist, group: me.group }), [person, capture, waist, me.group]);
-
-  const girths = useMemo<Girths>(() => (waist ? { ...capture.girths, waist } : capture.girths), [capture, waist]);
-  const { rings } = capture;
+  const { rings, girths } = capture;
   useEffect(() => {
     const tags = tagsFor(rings, me.units, lit && lit !== "waist" && lit !== "hip" ? ["waist", "hip", lit] : ["waist", "hip"], girths);
     const at = lit ? tags.findIndex((t) => t.title === (lit === "hip" ? "hips" : lit)) : -1;
@@ -125,8 +129,15 @@ export function Result({ me, onMe, capture, scanned, earlier, onSave, onForget, 
           <div className="sharper">
             <label>
               <span>Waist by tape, level with the top of your hip bones, after breathing out</span>
-              <input inputMode="decimal" value={tape} onChange={(e) => setTape(e.target.value)} placeholder={showGirth(now.waist, me.units)} />
+              <input inputMode="decimal" value={tape} onChange={(e) => setTape(e.target.value)} placeholder={showGirth(shown, me.units)} />
             </label>
+            {taped && (
+              <p role="status">
+                {far
+                  ? `That is a long way from your photo, which would read ${showGirth(shown, me.units)} on a tape, so it is left out. Check that the tape is level, or take the photo again in something tighter.`
+                  : `On a tape, your photo would read ${showGirth(shown, me.units)}. People's own tapes miss by about as much as photos do, so Caliper uses ${showGirth(now.waist, me.units)}, in between.`}
+              </p>
+            )}
             <label>
               <span>Ancestry. At the same size, scans differ a little between groups</span>
               <select value={me.group ?? ""} onChange={(e) => onMe({ ...me, group: (e.target.value || undefined) as Group | undefined })}>

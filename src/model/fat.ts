@@ -90,35 +90,46 @@ export interface Estimate {
   high: number;
   /** the same body in the CDC's published tables */
   cdc: number;
-  /** girths as a tape reads them, cm */
+  /** girths as a tape reads them, cm. The waist is the photo's, averaged with the reader's own if they gave one */
   waist: number;
   hip: number;
   /** typical difference between two photos of the same person, in points */
   repeat: number;
 }
 const along = (g: [number, number], m: Square) => g[0] * (m[0][0] * g[0] + m[0][1] * g[1]) + g[1] * (m[1][0] * g[0] + m[1][1] * g[1]);
-/** People holding their own tape land within about this much of a trained nurse, cm. */
-const OWN_TAPE = 1.5;
+/**
+ * How far a waist people tape themselves is from one taped by a helper, as a standard deviation in cm: 95% limits
+ * of agreement of 6.02 cm in 125 adults (Reidpath 2013, https://pmc.ncbi.nlm.nih.gov/articles/PMC3853577).
+ */
+const OWN_TAPE = 6.02 / 1.96;
+/** And from their own second try: 0.76 inches at home (Barrios 2016, https://pmc.ncbi.nlm.nih.gov/articles/PMC4855335). */
+const OWN_TWICE = 0.76 * 2.54;
 /** Day-to-day wobble of the DXA scanner itself, points. */
 const RESCAN = 1;
 
 /** From the girths the outline network found to body fat, with every known source of error carried along. */
 export function estimate(p: Person, photo: { waist: number; hip: number }, extra: Extras = {}): Estimate {
   const off = M.errors.offset[p.sex];
-  const waist = extra.waist ?? photo.waist - off.waist;
+  const m = M.errors.moments;
+  const n = M.errors.noise;
+  const seen = photo.waist - off.waist;
+  // A photo and a tape held by its owner are about equally far off, for different reasons. Each pulls by how sure it is.
+  const tape = extra.waist === undefined ? 0 : m[0][0] / (m[0][0] + OWN_TAPE ** 2);
+  const waist = seen + tape * ((extra.waist ?? seen) - seen);
   const hip = photo.hip - off.hip;
+  const mixed = (photos: Square, own: number): Square => [
+    [(1 - tape) ** 2 * photos[0][0] + (tape * own) ** 2, (1 - tape) * photos[0][1]],
+    [(1 - tape) * photos[1][0], photos[1][1]],
+  ];
   const use = hipsHelp(p) ? hip : null;
   const now = fatFromTape(p, waist, use);
   const slope: [number, number] = [
     (fatFromTape(p, waist + 1, use).fat - fatFromTape(p, waist - 1, use).fat) / 2,
     use === null ? 0 : (fatFromTape(p, waist, hip + 1).fat - fatFromTape(p, waist, hip - 1).fat) / 2,
   ];
-  const m = M.errors.moments;
-  const girths = extra.waist === undefined ? m : ([[OWN_TAPE ** 2, 0], [0, m[1][1]]] as Square);
-  const n = M.errors.noise;
-  const wobble = along(slope, extra.waist === undefined ? n : ([[1, 0], [0, n[1][1]]] as Square));
+  const wobble = along(slope, mixed(n, OWN_TWICE));
   let fat = now.fat - (extra.group ? M.errors.groups[p.sex][extra.group].bias : 0);
-  let sd = Math.sqrt(now.sd ** 2 + along(slope, girths)) * M.errors.scale;
+  let sd = Math.sqrt(now.sd ** 2 + along(slope, mixed(m, OWN_TAPE))) * M.errors.scale;
   if (extra.shift !== undefined) {
     // what makes this body unusual is now known, which leaves two photos' worth of wobble and the scanner's own
     fat += extra.shift;

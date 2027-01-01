@@ -97,6 +97,23 @@ def pack(a):
     return [int(v) for pair in zip(flat[starts], runs) for v in pair]
 
 
+def pictures(members):
+    """Two raw outlines as BodyM ships them, where `align` puts them, and the girths that come out."""
+    rows = []
+    for split, photo in (EXAMPLE, (TWINS[0], TWINS[1][0])):
+        raw = outlines.read(girths.DATA / "bodym" / split / "mask" / f"{photo}.png")
+        people = pd.read_csv(girths.DATA / f"{split}.csv")
+        p = people[people.photo_id == photo].assign(male=lambda q: (q.gender == "male") * 1.0)
+        aligned = outlines.align(raw, outlines.FRONT_W)[0]
+        girth = girths.predict(members, torch.from_numpy(aligned.copy())[None], p)[0]
+        rows.append(dict(
+            wide=raw.shape[1], tall=raw.shape[0], picture=pack(raw.astype(np.uint8)), outline=pack(aligned),
+            sex=p.gender.iloc[0], h=float(p.height_cm.iloc[0]), w=float(p.weight_kg.iloc[0]),
+            girths={t: round(float(x), 3) for t, x in zip(girths.TARGETS, girth)},
+        ))  # fmt: skip
+    return rows
+
+
 def fat_json():
     t = fat.table()
     jobs = [(m, s) for m in (0, 1) for s in fat.SEEDS]
@@ -168,7 +185,7 @@ if __name__ == "__main__":
     members = girths.members()
     measure_bin(members)
     twins(members)
-    examples = dict(outlines=outline_examples(members), fat=fat_json())
+    examples = dict(pictures=pictures(members), outlines=outline_examples(members), fat=fat_json())
     (ROOT / "src" / "model" / "fixtures.json").write_text(json.dumps(examples, separators=(",", ":")) + "\n")
     for f in ("src/model/measure.bin", "src/model/fat.json", "src/model/fixtures.json"):
         print(f, round((ROOT / f).stat().st_size / 1e3), "kB")

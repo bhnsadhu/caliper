@@ -46,6 +46,16 @@ test("a tape narrows the range and a real scan narrows it further", () => {
   expect(scan.fat).toBeCloseTo(photo.fat - 3, 5);
 });
 
+test("a tape held by its owner counts about as much as the photo", () => {
+  const p = PEOPLE[0];
+  const shown = estimate(p, { waist: 84, hip: 98 }).waist;
+  const { waist } = estimate(p, { waist: 84, hip: 98 }, { waist: shown + 10 });
+  expect(waist - shown).toBeGreaterThan(4);
+  expect(waist - shown).toBeLessThan(6);
+  // and agreeing with it changes nothing but the range
+  expect(estimate(p, { waist: 84, hip: 98 }, { waist: shown }).fat).toBeCloseTo(estimate(p, { waist: 84, hip: 98 }).fat, 9);
+});
+
 test("extreme bodies stay in the range of bodies", () => {
   for (const sex of ["male", "female"] as const)
     for (const [h, w, waist] of [[205, 40, 50], [140, 160, 175], [140, 40, 50], [205, 160, 90]]) {
@@ -58,7 +68,8 @@ test("extreme bodies stay in the range of bodies", () => {
 
 test("the published numbers are the ones the page shows", () => {
   expect(report.photo.all.miss).toBeLessThan(3.2);
-  expect(report.photo.all.miss).toBeGreaterThan(report.tape.all.miss);
+  expect(report.photo.all.miss).toBeGreaterThan(report.both.all.miss);
+  expect(report.both.all.miss).toBeGreaterThan(report.tape.all.miss);
   expect(report.photo.all.miss).toBeLessThan(report.bmi.all.fair);
   expect(report.dots.length).toBeGreaterThan(500);
 });

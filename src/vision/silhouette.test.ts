@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import fixtures from "../model/fixtures.json";
 import { align, COLS_IN, findFrame, largest, mirror, PAD, ROWS_IN, type Mask } from "./silhouette";
 
 function draw(w: number, h: number, inside: (x: number, y: number) => boolean): Mask {
@@ -8,7 +9,25 @@ function draw(w: number, h: number, inside: (x: number, y: number) => boolean): 
 }
 const post = (w: number, h: number, l: number, r: number, t: number, b: number) => draw(w, h, (x, y) => x >= l && x < r && y >= t && y < b);
 
+/** Pictures are stored as [value, run length] pairs. */
+function spread(runs: number[], size: number): Uint8Array {
+  const out = new Uint8Array(size);
+  let at = 0;
+  for (let i = 0; i < runs.length; i += 2) out.fill(runs[i], at, (at += runs[i + 1]));
+  expect(at).toBe(size);
+  return out;
+}
+
 describe("lining an outline up", () => {
+  test.each(fixtures.pictures)("puts the pixels where the training code does: $sex, $h cm", ({ wide, tall, picture, outline }) => {
+    const got = align({ w: wide, h: tall, on: spread(picture, wide * tall) })!;
+    const want = spread(outline, ROWS_IN * COLS_IN);
+    // Python rounds to steps of 1/255 along the way, so one step apart is the same
+    const off = [...want].map((v, i) => Math.abs(got.px[i] * 255 - v)).filter((d) => d > 1.01);
+    // a row whose middle falls exactly on an edge may go to either side: one of the nine samples under a few pixels
+    expect(off.length).toBeLessThan(10);
+    for (const d of off) expect(d).toBeLessThan(255 / 9 + 1);
+  });
   test("head to feet always fills the same rows, whatever the picture's size", () => {
     for (const k of [1, 2.5, 6]) {
       const m = post(300 * k, 400 * k, 120 * k, 180 * k, 40 * k, 360 * k);

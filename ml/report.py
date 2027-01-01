@@ -33,6 +33,9 @@ def hips_help(t):
 
 
 GIRTHS = ["waist", "hip", "chest", "thigh", "calf", "bicep"]
+# A waist people tape themselves against one taped by a helper: 95% limits of agreement of 6.02 cm in 125 adults
+# (Reidpath 2013, https://pmc.ncbi.nlm.nih.gov/articles/PMC3853577). src/model/fat.ts uses the same number.
+OWN_TAPE = 6.02 / 1.96
 rng = np.random.default_rng(0)
 
 
@@ -299,22 +302,37 @@ def main():
         print(f"{name:19s}", score(f(h).values, h))
 
     # the same people again, seen through photos; several draws each so the simulation noise is small
-    draws, runs, z = 8, [], []
-    for _ in range(draws):
-        seen = t.copy()
-        seen.loc[hips, "waist"], seen.loc[hips, "hip"] = through_a_photo(h, moments)
+    def look(seen, moments):
         r = run_folds(parts, seen)[hips]
         slope = r[:, 2:]
         total = np.sqrt(r[:, 1] ** 2 + np.einsum("ij,jk,ik->i", slope, moments, slope))
-        runs.append(r[:, 0])
-        z.append(np.abs(r[:, 0] - h.y.values) / total)
+        return r[:, 0], np.abs(r[:, 0] - h.y.values) / total, slope
+
+    # and once more with a waist they taped themselves, averaged with the photo's by how sure each is
+    trust = moments[0, 0] / (moments[0, 0] + OWN_TAPE**2)
+    left = np.diag([1 - trust, 1]) @ moments @ np.diag([1 - trust, 1]) + np.diag([(trust * OWN_TAPE) ** 2, 0])
+    own = np.random.default_rng(1)
+    draws, runs, z, both, z_both = 8, [], [], [], []
+    for _ in range(draws):
+        seen = t.copy()
+        seen.loc[hips, "waist"], seen.loc[hips, "hip"] = through_a_photo(h, moments)
+        est, far_off, slope = look(seen, moments)
+        runs.append(est)
+        z.append(far_off)
+        seen.loc[hips, "waist"] = (1 - trust) * seen.waist[hips] + trust * (h.waist.values + own.normal(0, OWN_TAPE, len(h)))
+        est, far_off, _ = look(seen, left)
+        both.append(est)
+        z_both.append(far_off)
     scale = float(np.quantile(np.concatenate(z), 2 / 3))
     everyone = pd.concat([h] * draws, ignore_index=True)
-    photo = score(np.concatenate(runs), everyone)
-    for s in photo.values():
+    photo, both_score = score(np.concatenate(runs), everyone), score(np.concatenate(both), everyone)
+    for s in (*photo.values(), *both_score.values()):
         s["n"] //= draws
     photo["repeat"] = round(float(np.sqrt(np.einsum("ij,jk,ik->i", slope, noise, slope)).mean()), 2)
     print("photo              ", photo, "| 2 in 3 within", round(scale, 3), "sd")
+
+    inside = round(float((np.concatenate(z_both) <= scale).mean()), 3)
+    print("photo and own tape ", both_score, "| waist off by", round(float(np.sqrt(left[0, 0])), 2), "cm | inside their range", inside)
 
     # what the photo adds: the same networks again, told only height, weight, age and sex
     blind = t.copy()
@@ -368,6 +386,7 @@ def main():
         tape=score(tape[hips, 0], h),
         tapeEveryone=score(tape[:, 0], t),
         photo=photo,
+        both=both_score,
         size=score(size, h),
         unusual=unusual,
         muscular=muscular,
@@ -376,7 +395,7 @@ def main():
         rfm=score(rfm(h).values, h),
         water=dict(**water, cdcBias=water_cdc),
         reach=dict(
-            photo=reach(np.concatenate(runs), everyone), tape=reach(tape[hips, 0], h), size=reach(size, h),
+            photo=reach(np.concatenate(runs), everyone), both=reach(np.concatenate(both), everyone), size=reach(size, h),
             rfm=reach(rfm(h).values, h, level=True), bmi=reach(bmi_formula(h).values, h, level=True),
         ),  # fmt: skip
         dots=[[round(float(runs[0][i]), 1), round(float(h.y[i]), 1), int(h.male[i])] for i in pick],

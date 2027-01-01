@@ -2,7 +2,7 @@
 
     python girths.py --seed 0      trains one member (about 12 minutes on an M3)
 
-It learns what an outline adds to what height, weight and sex already say, so its job is small: 600,000
+It learns what an outline adds to what height, weight and sex already say, so its job is small: 550,000
 weights are enough, and the app runs it in plain TypeScript. An earlier version also took a side view.
 That made girths a little better and body fat no better, so it is one photo now.
 """

@@ -85,7 +85,7 @@ export function Below({ onStart }: { onStart: () => void }) {
               On average, a photo misses by {one(report.photo.all.miss)} points. {Math.round(report.photo.all.within5 * 100)}% of people land within 5.
             </p>
             <p>
-              All five were tried on the same {report.people.hips.toLocaleString("en-US")} adults, none of them seen in training. The two formulas had their usual bias on this scanner removed first, so this is them at their best.
+              All five were tried on the same {report.people.hips.toLocaleString("en-US")} adults, none of them seen in training. The two formulas had their usual bias on this scanner removed first, and RFM got a waist taped by the CDC's own staff, so this is them at their best.
             </p>
             <p>
               Most people are built much like others their size, and for them height and weight already come close. The photo is for everyone else. Take the fifth whose waists are furthest from usual for their size: it cuts their average miss from {one(report.unusual.size)} points to {one(report.unusual.photo)}.

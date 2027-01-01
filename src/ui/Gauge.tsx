@@ -8,7 +8,7 @@ const CM = 141.87 / 2378;
 const AVERAGE = Math.round(report.photo.all.miss * 10) / 10;
 const WAYS = [
   ["Caliper, from a photo", report.reach.photo],
-  ["Caliper, with your own tape", report.reach.tape],
+  ["Caliper, photo and your tape", report.reach.both],
   ["Caliper, without the photo", report.reach.size],
   ["Height and waist formula (RFM)", report.reach.rfm],
   ["BMI formula", report.reach.bmi],
