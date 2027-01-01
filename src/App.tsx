@@ -12,7 +12,7 @@ import { Photo } from "./ui/Photo";
 import { Result } from "./ui/Result";
 import { Size } from "./ui/Size";
 import { Stage, type StageHandle } from "./ui/Stage";
-import { engine, useLoading } from "./vision/engine";
+import { engine, howFar, useLoading, type Progress } from "./vision/engine";
 import { SAY } from "./vision/checks";
 import sample from "./model/example.json";
 
@@ -78,7 +78,7 @@ export function App() {
         go("result", true);
       } catch (e) {
         if (!(e instanceof Refused)) console.error(e);
-        setProblem(e instanceof Refused ? `${SAY[e.issue].show}. Caliper has to see all of you, head to heels.` : "Something went wrong while reading that photo. Try again, or try another one.");
+        setProblem(e instanceof Refused ? `${SAY[e.issue].photo}. Caliper has to see all of you, head to heels.` : "Something went wrong while reading that photo. Try again, or try another one.");
         go("photo", true);
       }
     },
@@ -163,7 +163,7 @@ export function App() {
           {step === "home" && <Home units={me.units} onLook={setLook} onStart={start} onExample={runExample} />}
           {step === "size" && <Size me={me} onMe={setMe} onLook={setLook} onNext={() => go("photo")} example={runExample} />}
           {(step === "photo" || step === "camera") && (
-            <Photo me={me} problem={problem} onCamera={() => go("camera")} onFile={(f) => void onFile(f)} onLook={setLook} />
+            <Photo me={me} problem={problem} loaded={loaded} onCamera={() => go("camera")} onFile={(f) => void onFile(f)} onLook={setLook} />
           )}
           {step === "reading" && <Reading slice={slice} loaded={loaded} capture={capture} units={me.units} />}
           {step === "result" && capture && (
@@ -208,14 +208,12 @@ const PASSES: [keyof Girths, string, number][] = [
   ["thigh", "Thigh", LEVEL.thigh],
   ["calf", "Calf", LEVEL.calf],
 ];
-function Reading({ slice, loaded, capture, units }: { slice: number; loaded: { got: number; all: number }; capture: Capture | null; units: Units }) {
-  const waiting = loaded.got < loaded.all;
-  const mb = (n: number) => (n / 1e6).toFixed(0);
+function Reading({ slice, loaded, capture, units }: { slice: number; loaded: Progress; capture: Capture | null; units: Units }) {
   return (
     <section className="panel">
       <h1>{slice ? "Cutting slices" : "Finding you"}</h1>
       <p className="lead" role="status">
-        {slice ? `${Math.min(96, slice + 1)} of 96` : waiting ? `Fetching the model first, ${mb(loaded.got)} of ${mb(loaded.all)} MB. It only happens once.` : "Tracing your outline."}
+        {slice ? `${Math.min(96, slice + 1)} of 96` : loaded.ready ? "Tracing your outline." : howFar(loaded)}
       </p>
       {slice > 0 && capture && (
         <ul className="passes">

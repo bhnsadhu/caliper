@@ -21,6 +21,12 @@ export interface Outline {
   h: number;
 }
 
+// the runtime prints routine notes as if they were errors
+const complain = console.error;
+console.error = (...all: unknown[]) => {
+  if (!String(all[0]).startsWith("INFO:")) complain(...all);
+};
+
 let pose: PoseLandmarker | null = null;
 let model: MeasureModel | null = null;
 let warming: Promise<void> | null = null;

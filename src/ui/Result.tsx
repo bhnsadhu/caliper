@@ -92,7 +92,7 @@ export function Result({ me, onMe, capture, scanned, earlier, onSave, onForget, 
           The bars are {people}. {Math.round(above * 100)}% of them carry more fat than this, {Math.round((1 - above) * 100)}% less.
         </figcaption>
       </figure>
-      {capture.note && <p className="heads-up">One thing was off in the photo. {SAY[capture.note].show}, and another go could land closer.</p>}
+      {capture.note && <p className="heads-up">{SAY[capture.note].photo}. This is still a fair reading, but another go could land closer.</p>}
       <Share rings={rings} fat={fat} low={low} high={high} />
 
       <h2>What it measured</h2>

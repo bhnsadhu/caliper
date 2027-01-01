@@ -93,7 +93,7 @@ export function Home({ units, onLook, onStart, onExample }: { units: Units; onLo
 
       <section className="part" data-part="how" id="how">
         <h2>What happens to it</h2>
-        <p>All of it in this tab. Once the page has loaded, switch on airplane mode: it still works.</p>
+        <p>All of it in this tab. Switch on airplane mode before you take the photo, and it still works.</p>
         <Slip />
       </section>
 

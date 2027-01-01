@@ -6,15 +6,16 @@ export interface Point {
 }
 export type Issue = "nobody" | "head" | "feet" | "far" | "turn" | "arms" | "legs" | "lean";
 
-export const SAY: Record<Issue, { show: string; say: string }> = {
-  nobody: { show: "Step into the picture", say: "Step into the picture." },
-  head: { show: "Your head is cut off. Step back", say: "Step back. I can't see your head." },
-  feet: { show: "Your feet are cut off. Step back", say: "Step back. I can't see your feet." },
-  far: { show: "Come a little closer", say: "Come a little closer." },
-  turn: { show: "Face the camera", say: "Face the camera." },
-  arms: { show: "Arms out a little more", say: "Arms out a little more." },
-  legs: { show: "Feet a little wider apart", say: "Feet a little wider apart." },
-  lean: { show: "Stand up straight", say: "Stand up straight." },
+/** What to tell someone in front of the camera, on screen and out loud, and what to say about a finished photo. */
+export const SAY: Record<Issue, { show: string; say: string; photo: string }> = {
+  nobody: { show: "Step into the picture", say: "Step into the picture.", photo: "No person found in that photo" },
+  head: { show: "Your head is cut off. Step back", say: "Step back. I can't see your head.", photo: "The head is cut off in that photo" },
+  feet: { show: "Your feet are cut off. Step back", say: "Step back. I can't see your feet.", photo: "The feet are cut off in that photo" },
+  far: { show: "Come a little closer", say: "Come a little closer.", photo: "You are small in the photo" },
+  turn: { show: "Face the camera", say: "Face the camera.", photo: "You are turned to one side in the photo" },
+  arms: { show: "Arms out a little more", say: "Arms out a little more.", photo: "Your arms are close to your sides in the photo" },
+  legs: { show: "Feet a little wider apart", say: "Feet a little wider apart.", photo: "Your feet are close together in the photo" },
+  lean: { show: "Stand up straight", say: "Stand up straight.", photo: "You are leaning in the photo" },
 };
 /** Photos with these problems cannot be measured at all. The others only cost accuracy. */
 export const BLOCKING: Issue[] = ["nobody", "head", "feet"];

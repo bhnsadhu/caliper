@@ -6,7 +6,14 @@ import type { AllGirths } from "../model/measure";
 import type { Sex } from "../body/rings";
 
 type Reply = { id: number; out?: unknown; ms?: number; err?: string };
-type Progress = { got: number; all: number };
+export interface Progress {
+  got: number;
+  all: number;
+  /** everything is here and running: the network is not needed any more */
+  ready?: boolean;
+}
+const mb = (n: number) => Math.round(n / 1e6);
+export const howFar = (p: Progress) => (p.got < 1e5 ? "Loading the networks. It only happens once." : `Loading the networks, ${mb(p.got)} of ${mb(p.all)} MB. It only happens once.`);
 
 /** Runs the models in their own thread. If that thread ever stalls or dies it is replaced, not waited for. */
 class Engine {
@@ -22,14 +29,14 @@ class Engine {
     return () => void this.watchers.delete(f);
   };
 
+  private tell(p: Progress): void {
+    this.loading = p;
+    this.watchers.forEach((f) => f());
+  }
   private start(): Worker {
     const w = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
     w.onmessage = (e: MessageEvent<Reply | Progress>) => {
-      if ("got" in e.data) {
-        this.loading = e.data;
-        this.watchers.forEach((f) => f());
-        return;
-      }
+      if ("got" in e.data) return this.tell(e.data);
       const reply = e.data;
       const job = this.open.get(reply.id);
       if (!job) return;
@@ -48,6 +55,7 @@ class Engine {
     this.worker?.terminate();
     this.worker = null;
     this.ready = false;
+    this.tell({ got: 0, all: 1 });
     for (const [, j] of this.open) {
       clearTimeout(j.timer);
       j.no(new Error("restarted"));
@@ -70,7 +78,9 @@ class Engine {
   /** Loads everything. Once this resolves, nothing else is fetched: the page works offline. */
   async warm(): Promise<void> {
     await this.ask({ do: "warm" }, [], 120_000);
+    if (this.ready) return;
     this.ready = true;
+    this.tell({ ...this.loading, ready: true });
   }
   async pose(image: ImageBitmap): Promise<Point[] | null> {
     return (await this.ask({ do: "pose", image }, [image], 15_000)).out as Point[] | null;

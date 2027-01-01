@@ -2,19 +2,21 @@ import { useEffect, useRef, useState } from "react";
 import { averageBody } from "../body/rings";
 import type { Profile } from "../lib/store";
 import { unlockVoice } from "../lib/say";
+import { howFar, type Progress } from "../vision/engine";
 import type { Look } from "./Home";
 
 interface Props {
   me: Profile;
   /** why the last try didn't work */
   problem: string | null;
+  loaded: Progress;
   onCamera: () => void;
   onFile: (f: File) => void;
   onLook: (l: Look) => void;
 }
 
 /** Before the picture: how to stand, shown by the figure and said in words. */
-export function Photo({ me, problem, onCamera, onFile, onLook }: Props) {
+export function Photo({ me, problem, loaded, onCamera, onFile, onLook }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const canFilm = typeof navigator !== "undefined" && Boolean(navigator.mediaDevices?.getUserMedia);
@@ -82,7 +84,10 @@ export function Photo({ me, problem, onCamera, onFile, onLook }: Props) {
           }}
         />
       </p>
-      {canFilm && <p className="fine">The camera is hands-free. Lean the phone on something, step back, and it talks you into place and counts down.</p>}
+      {canFilm && <p>The camera is hands-free. Lean the phone on something, step back, and it talks you into place and counts down.</p>}
+      <p className="fine" role="status">
+        {loaded.ready ? "Everything is loaded. From here on it works in airplane mode, if you would rather see for yourself that nothing is sent." : howFar(loaded)}
+      </p>
     </section>
   );
 }
