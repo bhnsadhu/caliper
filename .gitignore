@@ -1,0 +1,14 @@
+node_modules
+dist
+.vercel
+.DS_Store
+*.local
+.impeccable
+.taste-skill
+
+# Training: data and environment are downloaded, never committed
+ml/data
+ml/.venv
+ml/runs
+__pycache__
+*.pyc
