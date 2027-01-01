@@ -14,7 +14,7 @@ Caliper estimates body fat percentage from a photo. It finds your outline, measu
 
 ## Positioning
 
-An answer that knows its own error. Most photo apps hand back one confident number with nothing behind it. Caliper is trained and tested on two public datasets (tape-measured bodies and hospital-grade DXA scans), publishes how far off it was on people it had never seen, and shows that error next to every result.
+An answer that knows its own error. Most photo apps hand back one confident number with nothing behind it. Caliper is trained and tested on two public datasets (3D-scanned bodies and hospital-grade DXA scans), publishes how far off it was on people it had never seen, and shows that error next to every result.
 
 ## Principles
 
