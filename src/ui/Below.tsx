@@ -117,10 +117,10 @@ export function Below({ onStart }: { onStart: () => void }) {
             <b>Can I use an old photo?</b> Yes, if it shows you from head to heels, facing the camera, with your arms off your sides.
           </p>
           <p>
-            <b>Why two numbers?</b> The CDC found that its scanners read low and moves 5% of everyone's lean mass over to fat. A clinic's printout doesn't. Caliper leads with the clinic's number and shows the CDC's beside it, usually 3 to 4 points higher.
+            <b>Why two numbers?</b> The CDC found that its scanners read low and moves 5% of everyone's lean mass over to fat. A clinic's printout doesn't. Caliper leads with the clinic's number and shows the CDC's beside it, usually {Math.round(report.cdcGap[0])} to {Math.round(report.cdcGap[2])} points higher.
           </p>
           <p>
-            <b>I lift. Is it fair to me?</b> Less than to most. Among the most muscular tenth of people it reads about 2 points high, because an outline can't tell muscle from fat. A recent DXA scan fixes that: enter it once and every later photo is lined up with it.
+            <b>I lift. Is it fair to me?</b> Less than to most. Among the most muscular tenth of people it reads {one(report.muscular.bias)} points high on average, because an outline can't tell muscle from fat. A recent DXA scan fixes that: enter it once and every later photo is lined up with it.
           </p>
           <p>
             <b>Will it notice progress?</b> Two photos of the same body usually land within {one(report.photo.repeat * Math.SQRT2)} points of each other. Bigger moves than about twice that are real.

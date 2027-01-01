@@ -326,6 +326,13 @@ def main():
     unusual = dict(n=int(far.sum()), size=miss(size), photo=round(float(np.mean([np.abs(r - h.y.values)[far].mean() for r in runs])), 2), tape=miss(tape[hips, 0]))
     print("no photo           ", score(size, h), "| waists furthest from usual", unusual)
 
+    # muscle: the tenth of each sex with the most of everything but fat for their height
+    solid = h.tot_g * (1 - h.y / 100) / 1000 / (h.height / 100) ** 2
+    strong = (solid >= solid.groupby(h.male).transform(lambda v: v.quantile(0.9))).values
+    muscular = dict(n=int(strong.sum()), bias=round(float(np.mean([(r - h.y.values)[strong].mean() for r in runs])), 2))
+    gap = np.nanpercentile(fat.to_cdc(h.y, h.bone) - h.y, [16, 50, 84]).round(1).tolist()
+    print("most muscular tenth", muscular, "| the CDC's number is higher by", gap)
+
     # ancestry: how much higher the networks read for one group than for everyone scanned in those years
     names = {1: "mexican", 2: "hispanic", 3: "white", 4: "black", 6: "asian"}
     groups = {}
@@ -363,6 +370,8 @@ def main():
         photo=photo,
         size=score(size, h),
         unusual=unusual,
+        muscular=muscular,
+        cdcGap=gap,
         bmi=score(bmi_formula(h).values, h),
         rfm=score(rfm(h).values, h),
         water=dict(**water, cdcBias=water_cdc),
