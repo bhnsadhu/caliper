@@ -39,26 +39,26 @@ Anyone who is cutting, bulking or just back in the gym asks the same thing after
 flowchart TD
   subgraph learn["Trained once"]
     direction LR
-    bodym["BodyM: 6,134 outlines<br/>with 3D-scanned girths"] --> cnn["3 outline networks"]
-    nhanes["CDC: 25,729 DXA scans<br/>with tape measures"] --> fat["10 fat networks"]
+    bodym["BodyM<br/>6,134 outlines"] --> cnn["3 outline<br/>networks"]
+    nhanes["CDC scans<br/>25,729 adults"] --> fat["10 fat<br/>networks"]
     cnn ~~~ nhanes
   end
   subgraph host["Static files"]
     direction LR
-    files["Vercel: page, networks,<br/>person finder. No backend"]
+    files["Vercel<br/>no backend"]
   end
   subgraph device["Your browser"]
     direction LR
-    photo["Photo<br/>or camera"] --> outline["Outline<br/>MediaPipe"] --> girths["13 measurements<br/>TypeScript"] --> number["Body fat<br/>and its range"]
+    photo["Photo<br/>or camera"] --> outline["Outline<br/>MediaPipe"] --> girths["13 girths<br/>TypeScript"] --> number["Body fat<br/>and its range"]
   end
   subgraph leaves["What can leave"]
     direction LR
-    link["Rings and number, only<br/>inside a link you send"]
+    link["A guess link<br/>if you send it"]
   end
   learn --> host --> device --> leaves
 ```
 
-There is no backend, database, account or analytics. The vision work runs in a [Web Worker](src/vision/worker.ts), and a strict [Content-Security-Policy](vercel.json) means the page can't connect to any host but its own. Guess links keep the body and the number after the `#`, which browsers don't send to servers.
+BodyM pairs each outline with 3D-scanned girths, and the CDC taped the same adults it scanned. There is no backend, database, account or analytics. The vision work runs in a [Web Worker](src/vision/worker.ts), and a strict [Content-Security-Policy](vercel.json) means the page can't connect to any host but its own. Guess links keep the body and the number after the `#`, which browsers don't send to servers.
 
 ## Hard problems
 
