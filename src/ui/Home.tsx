@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { averageBody, type Ring, type Sex } from "../body/rings";
-import { girth, LEVEL, rowAt } from "../body/trace";
 import type { Shot } from "../body/scene";
 import { estimate } from "../model/fat";
 import report from "../model/report.json";
+import { typical } from "../model/typical";
 import { fromText, unpackRings } from "../lib/pack";
 import { showGirth, showHeight, showWeight, type Units } from "../lib/units";
 import { useEntrance } from "./entrance";
@@ -44,10 +44,10 @@ export interface Look {
   plate: boolean;
 }
 
-const onStage = (rings: Ring[], h: number, units: Units, known?: { waist: number; hip: number }): Shot => ({
+const onStage = (rings: Ring[], h: number, units: Units, known: { waist: number; hip: number }): Shot => ({
   rings,
   size: h / 190,
-  tags: tagsFor(rings, h, units, ["waist", "hip"], known),
+  tags: tagsFor(rings, units, ["waist", "hip"], known),
   jaws: { text: showHeight(h, units), marks: h / 10 },
   lit: null,
   cut: null,
@@ -55,15 +55,10 @@ const onStage = (rings: Ring[], h: number, units: Units, known?: { waist: number
   foot: narrow() ? 54 : 0,
 });
 function lookAt(p: Someone, units: Units): Look {
-  const rings = averageBody(p.sex, p.h, p.w);
-  const at = (level: number) => {
-    const r = rings.find((q) => q.row === rowAt(level) && q.part === "torso")!;
-    return girth(r.a, r.b) * p.h;
-  };
-  const { fat } = estimate(p, { waist: at(LEVEL.waist), hip: at(LEVEL.hip) });
+  const { fat, waist, hip } = typical(p);
   const who = `${p.sex === "male" ? "man" : "woman"} of ${p.age}, ${showHeight(p.h, units)}, ${showWeight(p.w, units)}`;
   return {
-    shot: onStage(rings, p.h, units),
+    shot: onStage(averageBody(p.sex, p.h, p.w), p.h, units, { waist, hip }),
     label: `A figure made of stacked rings: the average ${who}, about ${Math.round(fat)} percent body fat.`,
     note: { big: `${Math.round(fat)}%`, small: `body fat in the average ${who}` },
     plate: false,

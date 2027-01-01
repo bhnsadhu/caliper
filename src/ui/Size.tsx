@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { averageBody } from "../body/rings";
 import type { Profile } from "../lib/store";
+import { typical } from "../model/typical";
 import { clamp, fromInches, fromPounds, inches, LIMITS, pounds, readHeight, readWeight, showHeight, showWeight } from "../lib/units";
 import type { Look } from "./Home";
 import { headroom } from "./narrow";
@@ -18,7 +19,7 @@ export function Size({ me, onMe, onLook, onNext, example }: { me: Profile; onMe:
   const look = useMemo<Look>(() => {
     const rings = averageBody(me.sex ?? "female", me.h, me.w);
     return {
-      shot: { rings, size: me.h / 200, tags: me.sex ? tagsFor(rings, me.h, me.units, ["waist", "hip"]) : [], jaws: { text: showHeight(me.h, me.units), marks: me.h / 10 }, lit: null, cut: null, head: headroom() },
+      shot: { rings, size: me.h / 200, tags: me.sex ? tagsFor(rings, me.units, ["waist", "hip"], typical({ ...me, sex: me.sex })) : [], jaws: { text: showHeight(me.h, me.units), marks: me.h / 10 }, lit: null, cut: null, head: headroom() },
       label: `A figure made of stacked rings, the average person of ${showHeight(me.h, me.units)} and ${showWeight(me.w, me.units)}.`,
       note: null,
       plate: false,

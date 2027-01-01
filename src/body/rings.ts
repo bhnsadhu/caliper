@@ -33,8 +33,10 @@ interface Shape {
 }
 const SHAPES = data as unknown as Record<Sex, Shape>;
 
-/** The same six terms the training script fits every row with. */
-export function sizeTerms(h: number, w: number): number[] {
+/** The same six terms the training scripts fit with. Past the sizes people were scanned at, the nearest believable weight stands in. */
+export function sizeTerms(h: number, weight: number): number[] {
+  const square = (h / 100) ** 2;
+  const w = Math.min(50 * square, Math.max(15 * square, weight));
   return [1, h / 170, w / 75, (w / 75) ** 2, w / (h / 100) ** 2 / 25, (h / 170) * (w / 75)];
 }
 const dot = (c: number[], t: number[]) => c.reduce((s, v, i) => s + v * t[i], 0);
@@ -45,9 +47,7 @@ const TOUCHING = 8;
 /** The average body of real people at this sex, height (cm) and weight (kg), standing with arms out. */
 export function averageBody(sex: Sex, h: number, w: number): Ring[] {
   const s = SHAPES[sex];
-  // past the sizes anyone was scanned at, the figure keeps the last believable shape
-  const square = (h / 100) ** 2;
-  const t = sizeTerms(h, Math.min(50 * square, Math.max(15 * square, w)));
+  const t = sizeTerms(h, w);
   const t0 = sizeTerms(s.ref.h, s.ref.w);
   const at = (c: Coef, terms = t, min = 0.006) => (c ? Math.max(min, dot(c, terms)) : null);
   const armpit = s.arm.findIndex((c, r) => c && s.armx[r] !== null);

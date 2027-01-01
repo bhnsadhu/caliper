@@ -232,6 +232,28 @@ def under_water():
 
 # --- putting it together --------------------------------------------------------------------------
 
+# The six people the front page shows.
+SHOWN = [("female", 34, 165, 68), ("male", 41, 178, 93), ("female", 27, 173, 59), ("male", 63, 170, 76), ("female", 52, 160, 85), ("male", 29, 186, 79)]
+
+
+def typical(t):
+    """What the average person of a given sex, age and size was taped and scanned at, as one weighted
+    least-squares fit per number. `seen` is the average of the participants closest to each of
+    the six people on the front page, for the tests to compare the fit with."""
+    terms = lambda q: np.column_stack([size_terms(q), q.age / 50, (q.age / 50) ** 2, 25 * (q.height / 100) ** 2 / q.weight])
+    fits = {}
+    for male, sex in enumerate(SEXES):
+        fits[sex] = {}
+        for name, c in (("fat", "y"), ("waist", "waist"), ("hip", "hip")):
+            q = t[(t.male == male) & t[c].notna()]
+            root = np.sqrt(q.w.values / q.w.mean())
+            fits[sex][name] = np.round(np.linalg.lstsq(terms(q) * root[:, None], q[c] * root, rcond=None)[0], 4).tolist()
+    seen = []
+    for sex, age, h, w in SHOWN:
+        q = t[(t.male == SEXES.index(sex)) & t.age.between(age - 7, age + 7) & t.height.between(h - 4, h + 4) & t.weight.between(0.95 * w, 1.05 * w)]
+        seen.append(dict(sex=sex, age=age, h=h, w=w, n=len(q), fat=round(float(np.average(q.y, weights=q.w)), 1), waist=round(float(np.average(q.waist, weights=q.w)), 1)))
+    return dict(fits=fits, seen=seen)
+
 
 def bands(t):
     """How body fat is spread across the US, by sex and age, in whole points."""
@@ -327,6 +349,7 @@ def main():
         ),  # fmt: skip
         dots=[[round(float(runs[0][i]), 1), round(float(h.y[i]), 1), int(h.male[i])] for i in pick],
         bands=bands(t),
+        typical=typical(t),
     )
     (APP / "report.json").write_text(json.dumps(report, separators=(",", ":")) + "\n")
     errors = dict(

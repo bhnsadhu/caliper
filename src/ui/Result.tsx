@@ -55,7 +55,7 @@ export function Result({ me, onMe, capture, scanned, earlier, onSave, onForget, 
   const girths = useMemo<Girths>(() => (waist ? { ...capture.girths, waist } : capture.girths), [capture, waist]);
   const { rings } = capture;
   useEffect(() => {
-    const tags = tagsFor(rings, me.h, me.units, lit && lit !== "waist" && lit !== "hip" ? ["waist", "hip", lit] : ["waist", "hip"], girths);
+    const tags = tagsFor(rings, me.units, lit && lit !== "waist" && lit !== "hip" ? ["waist", "hip", lit] : ["waist", "hip"], girths);
     const at = lit ? tags.findIndex((t) => t.title === (lit === "hip" ? "hips" : lit)) : -1;
     onLook({
       shot: { rings, size: 1, tags, jaws: null, lit: at < 0 ? null : at, cut: null },
