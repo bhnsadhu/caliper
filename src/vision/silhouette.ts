@@ -108,3 +108,30 @@ export function mirror(a: Aligned): Aligned {
   for (let y = 0; y < ROWS_IN; y++) for (let x = 0; x < a.w; x++) px[y * a.w + x] = a.px[y * a.w + a.w - 1 - x];
   return { ...a, px };
 }
+
+/** Keeps the largest connected shape: other people, reflections and specks go. */
+export function largest(m: Mask): Mask {
+  const { w, h, on } = m;
+  const id = new Int32Array(w * h);
+  const queue = new Int32Array(w * h);
+  let best = 0;
+  let bestN = 0;
+  let n = 0;
+  for (let s = 0; s < on.length; s++) {
+    if (!on[s] || id[s]) continue;
+    id[s] = ++n;
+    let head = 0;
+    let tail = 0;
+    queue[tail++] = s;
+    while (head < tail) {
+      const i = queue[head++];
+      const x = i % w;
+      if (x > 0 && on[i - 1] && !id[i - 1]) (id[i - 1] = n), (queue[tail++] = i - 1);
+      if (x < w - 1 && on[i + 1] && !id[i + 1]) (id[i + 1] = n), (queue[tail++] = i + 1);
+      if (i >= w && on[i - w] && !id[i - w]) (id[i - w] = n), (queue[tail++] = i - w);
+      if (i < w * (h - 1) && on[i + w] && !id[i + w]) (id[i + w] = n), (queue[tail++] = i + w);
+    }
+    if (tail > bestN) (bestN = tail), (best = n);
+  }
+  return { w, h, on: id.map((v) => (v === best && best ? 1 : 0)) as unknown as Uint8Array };
+}

@@ -1,7 +1,7 @@
 """The fat network. In: age, height, weight, waist and hip. Out: what a DXA scanner would say, and how sure.
 
 Trained on everyone aged 18 and over that the CDC both measured with a tape and scanned between 1999
-and 2018: 25,735 people. One small network per sex; the app averages five of each.
+and 2018: 25,729 people. One small network per sex; the app averages five of each.
 
 Which scale? Scanner makers disagree, and the CDC publishes its scans with 5% of everyone's lean mass
 moved over to fat (Schoeller 2005). Caliper learns the scanner's own reading, without that shift,
@@ -72,7 +72,7 @@ def fit(t, seed=0, epochs=45):
     x = torch.tensor(inputs(t))
     mid, spread = t.y.mean(), t.y.std()
     y = torch.tensor(((t.y.values - mid) / spread).astype(np.float32))
-    weight = torch.where(x[:, 8] > 0, 6.0, 1.0)  # the 2,423 people with a hip measurement count for more
+    weight = torch.where(x[:, 8] > 0, 6.0, 1.0)  # the 2,424 people with a hip measurement count for more
     net = FatNet()
     steps = len(t) // 128 * epochs
     opt = torch.optim.AdamW(net.parameters(), 4e-3, weight_decay=1e-2)

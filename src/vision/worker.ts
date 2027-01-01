@@ -4,7 +4,7 @@ import { PoseLandmarker } from "@mediapipe/tasks-vision";
 import runtime from "@mediapipe/tasks-vision/wasm/vision_wasm_module_internal.js?url";
 import wasm from "@mediapipe/tasks-vision/wasm/vision_wasm_module_internal.wasm?url";
 import { measure, readMeasureModel, type MeasureModel } from "../model/measure";
-import { align, type Aligned, type Mask } from "./silhouette";
+import { align, largest, type Aligned } from "./silhouette";
 import type { Point } from "./checks";
 import type { Sex } from "../body/rings";
 
@@ -84,33 +84,6 @@ function redraw(image: ImageBitmap, tallest: number): OffscreenCanvas {
   const c = new OffscreenCanvas(fit(image.width), fit(image.height));
   c.getContext("2d")!.drawImage(image, 0, 0, c.width, c.height);
   return c;
-}
-
-/** Keeps the largest connected shape: other people, reflections and specks go. */
-export function largest(m: Mask): Mask {
-  const { w, h, on } = m;
-  const id = new Int32Array(w * h);
-  const queue = new Int32Array(w * h);
-  let best = 0;
-  let bestN = 0;
-  let n = 0;
-  for (let s = 0; s < on.length; s++) {
-    if (!on[s] || id[s]) continue;
-    id[s] = ++n;
-    let head = 0;
-    let tail = 0;
-    queue[tail++] = s;
-    while (head < tail) {
-      const i = queue[head++];
-      const x = i % w;
-      if (x > 0 && on[i - 1] && !id[i - 1]) (id[i - 1] = n), (queue[tail++] = i - 1);
-      if (x < w - 1 && on[i + 1] && !id[i + 1]) (id[i + 1] = n), (queue[tail++] = i + 1);
-      if (i >= w && on[i - w] && !id[i - w]) (id[i - w] = n), (queue[tail++] = i - w);
-      if (i < w * (h - 1) && on[i + w] && !id[i + w]) (id[i + w] = n), (queue[tail++] = i + w);
-    }
-    if (tail > bestN) (bestN = tail), (best = n);
-  }
-  return { w, h, on: id.map((v) => (v === best && best ? 1 : 0)) as unknown as Uint8Array };
 }
 
 function outline(image: ImageBitmap, drawn: boolean): Outline | null {

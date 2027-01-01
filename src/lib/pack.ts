@@ -28,14 +28,16 @@ export function unpackRings(d: Uint8Array): Ring[] {
       out.push({ row, part, x: (x - 128) * UNIT, a: a * UNIT, z: (z - 128) * UNIT, b: b * UNIT });
     });
   }
-  // the slices in between are halfway between their neighbours
+  // The slices in between are halfway between their neighbours, unless an arm or a leg starts there:
+  // the torso narrows at once at that point, so the slice above is the better guess.
   const at2 = new Map(out.map((r) => [`${r.part}:${r.row}`, r]));
+  const parts = (row: number) => PARTS.filter((p) => at2.has(`${p}:${row}`)).join();
   for (const r of [...out]) {
-    const n = at2.get(`${r.part}:${r.row + STEP}`);
     const row = r.row + 1;
+    const n = at2.get(`${r.part}:${r.row + STEP}`);
     if (row >= ROWS) continue;
-    if (n) out.push({ row, part: r.part, x: (r.x + n.x) / 2, a: (r.a + n.a) / 2, z: (r.z + n.z) / 2, b: (r.b + n.b) / 2 });
-    else if (row === ROWS - 1) out.push({ ...r, row });
+    if (n && parts(r.row) === parts(r.row + STEP)) out.push({ row, part: r.part, x: (r.x + n.x) / 2, a: (r.a + n.a) / 2, z: (r.z + n.z) / 2, b: (r.b + n.b) / 2 });
+    else if (n || row === ROWS - 1) out.push({ ...r, row });
   }
   return out;
 }
