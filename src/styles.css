@@ -1070,12 +1070,10 @@ p .plain {
   clip-path: inset(0);
   transition:
     clip-path 0.9s var(--expo),
-    background-color 0.35s,
-    color 0.35s,
     transform 0.14s var(--out);
 }
 .twins button:last-child {
-  transition-delay: 0.09s, 0s, 0s, 0s;
+  transition-delay: 0.09s, 0s;
 }
 .part[data-in="no"] .twins {
   opacity: 1;
