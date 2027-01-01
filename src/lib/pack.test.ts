@@ -19,7 +19,7 @@ test("a body survives being packed, to within a few millimetres", () => {
 test("a guess link carries the body and the number, and hides both after the #", () => {
   for (const fat of [4.2, 18.3, 31, 54.9]) {
     const url = new URL(guessLink("https://example.com", body, fat));
-    expect(url.pathname + url.search).toBe("/");
+    expect(url.pathname + url.search).toBe("/guess");
     expect(url.href.length).toBeLessThan(1500);
     const g = readGuess(url.hash)!;
     expect(g.fat).toBeCloseTo(fat, 1);
@@ -29,5 +29,5 @@ test("a guess link carries the body and the number, and hides both after the #",
 
 test("broken links are ignored", () => {
   const good = new URL(guessLink("https://example.com", body, 20)).hash;
-  for (const bad of ["", "#", "#guess=", "#guess=AAAA", "#guess=%%%", "#how", good.slice(0, 60)]) expect(readGuess(bad)).toBeNull();
+  for (const bad of ["", "#", "#AAAA", "#%%%", "#how", "#accuracy", good.slice(0, 60), good.slice(0, 400), `#${"A".repeat(600)}`]) expect(readGuess(bad)).toBeNull();
 });

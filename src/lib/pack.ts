@@ -62,10 +62,10 @@ export function guessLink(origin: string, rings: Ring[], fat: number): string {
   const all = new Uint8Array(body.length + 3);
   all.set([1, ((n ^ key) >> 8) & 255, (n ^ key) & 255]);
   all.set(body, 3);
-  return `${origin}/#guess=${toText(all)}`;
+  return `${origin}/guess#${toText(all)}`;
 }
 export function readGuess(hash: string): { rings: Ring[]; fat: number } | null {
-  const s = /^#guess=([\w-]+)$/.exec(hash)?.[1];
+  const s = /^#([\w-]{200,})$/.exec(hash)?.[1];
   if (!s) return null;
   try {
     const all = fromText(s);

@@ -1,4 +1,4 @@
-// Draws public/card.jpg, the picture shown when the address is shared: node scripts/card.mjs <address of the dev server>
+// Draws the pictures shown when a link is shared, public/card.jpg and card-guess.jpg: node scripts/card.mjs <address of the dev server>
 import { chromium } from "playwright-core";
 
 const base = process.argv[2] ?? "http://localhost:5173/";
@@ -16,7 +16,7 @@ await page.setContent(`<!doctype html><style>
   .name { top: 418px; left: 530px; font-size: 180px; font-stretch: 125%; letter-spacing: -0.045em; line-height: 1 }
 </style>
 <img src="/art/caliper-beam.webp"><img id="slide" src="/art/caliper-slide.webp"><canvas width="1200" height="630" style="inset:0"></canvas>
-<p class="say">Your body fat,<br>from one photo</p><p class="name">caliper</p>`);
+<p class="say"></p><p class="name"></p>`);
 await page.evaluate(async () => {
   await document.fonts.load("400 50px Archivo");
   await Promise.all([...document.images].map((i) => i.decode()));
@@ -37,5 +37,14 @@ await page.evaluate(async () => {
   const left = 40 + 201 * size;
   drawBody(document.querySelector("canvas").getContext("2d"), rings, { cx: left + open / 2, top: 294, scale: tall, yaw: 0, pitch: 0.16 }, { ...LOOK, line: "#ffffff", width: 1.3 }, marks);
 });
-await page.screenshot({ path: process.argv[3] ?? "public/card.jpg", type: "jpeg", quality: 88 });
+for (const [file, say, name] of [
+  ["card", "Your body fat,<br>from one photo", "caliper"],
+  ["card-guess", "Guess my<br>body fat", "?%"],
+]) {
+  await page.evaluate(([say, name]) => {
+    document.querySelector(".say").innerHTML = say;
+    document.querySelector(".name").textContent = name;
+  }, [say, name]);
+  await page.screenshot({ path: `public/${file}.jpg`, type: "jpeg", quality: 88 });
+}
 await browser.close();

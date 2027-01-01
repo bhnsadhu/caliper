@@ -107,7 +107,7 @@ async function access() {
   await page.getByText("Link copied").waitFor({ timeout: 5000 });
   const link = await page.evaluate(() => navigator.clipboard.readText());
   await page.goto("about:blank");
-  await page.goto(base + new URL(link).hash);
+  await page.goto(`${base}guess${new URL(link).hash}`);
   await page.getByRole("heading", { name: "Guess the body fat" }).waitFor({ timeout: 5000 });
   await check("guess");
   await context.close();
@@ -237,7 +237,7 @@ async function friends() {
   ok("friends: a picture to keep", download.suggestedFilename() === "caliper.png");
   await context.close();
 
-  const friend = await visit(new URL(link).hash);
+  const friend = await visit(`guess${new URL(link).hash}`);
   await friend.page.getByRole("heading", { name: "Guess the body fat" }).waitFor({ timeout: 5000 });
   const text = await friend.page.locator("main").innerText();
   ok("friends: the number is not given away", !text.includes(String(fat)));

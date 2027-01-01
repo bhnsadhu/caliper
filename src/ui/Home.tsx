@@ -6,6 +6,7 @@ import { estimate } from "../model/fat";
 import { fromText, unpackRings } from "../lib/pack";
 import { showGirth, showHeight, showWeight, type Units } from "../lib/units";
 import { useEntrance } from "./entrance";
+import { Hero } from "./First";
 import { Pair } from "./Pair";
 import { tagsFor } from "./tags";
 import twins from "../model/twins.json";
@@ -112,26 +113,7 @@ export function Home({ units, onLook, onStart, onExample }: { units: Units; onLo
 
   return (
     <div ref={column}>
-      <nav className="links">
-        <a href="#how">How it works</a>
-        <a href="#accuracy">How close</a>
-        <a href="#questions">Questions</a>
-        <a href="https://github.com/bhnsadhu/caliper">Code</a>
-      </nav>
-      <section className="hero" data-part="top">
-        <div className="hero-words">
-          <h1>Your body fat, from one photo</h1>
-          <p className="lead">Caliper finds your outline, measures it, and tells you the number and how far off it could be. The photo never leaves your phone.</p>
-          <p className="actions">
-            <button className="go" onClick={onStart}>
-              Take a photo
-            </button>
-            <button className="plain" onClick={onExample}>
-              Try it on an example
-            </button>
-          </p>
-        </div>
-      </section>
+      <Hero onStart={onStart} onExample={onExample} />
 
       <section className="part" data-part="how" id="how" data-in="no">
         <h2>What happens to it</h2>

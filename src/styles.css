@@ -99,6 +99,10 @@ h2 {
   outline: 3px solid var(--mark);
   outline-offset: 3px;
 }
+noscript {
+  display: block;
+  padding: 24px var(--gutter);
+}
 .sr {
   position: absolute;
   width: 1em;
@@ -267,13 +271,13 @@ p .plain {
   padding: max(96px, 17svh) var(--gutter) 0;
 }
 .hero-words > * {
-  animation: rise 0.9s var(--expo) both;
+  animation: rise 0.9s var(--expo) calc(var(--late, 0s) - var(--since, 0s)) both;
 }
 .hero-words > :nth-child(2) {
-  animation-delay: 0.08s;
+  --late: 0.08s;
 }
 .hero-words > :nth-child(3) {
-  animation-delay: 0.16s;
+  --late: 0.16s;
 }
 .hero-words h1 {
   max-width: 9em;

@@ -4,8 +4,9 @@ import { analyse, openPhoto, Refused, type Capture, type Shots } from "./lib/ana
 import { packRings, readGuess, toText } from "./lib/pack";
 import { showGirth, type Units } from "./lib/units";
 import { keepProfile, keepSaved, loadProfile, loadSaved, type Profile, type Saved } from "./lib/store";
-import { Camera } from "./ui/Camera";
 import { Below } from "./ui/Below";
+import { Camera } from "./ui/Camera";
+import { Wordmark } from "./ui/First";
 import { Guess } from "./ui/Guess";
 import { Home, type Look } from "./ui/Home";
 import { Photo } from "./ui/Photo";
@@ -36,11 +37,12 @@ export function App() {
 
   const go = useCallback((s: Step, replace = false) => {
     setStep(s);
-    history[replace ? "replaceState" : "pushState"]({ s }, "", s === "home" ? "/" : location.pathname + (s === "guess" ? location.hash : ""));
+    history[replace ? "replaceState" : "pushState"]({ s }, "", s === "guess" ? location.href : "/");
     scrollTo({ top: 0, behavior: "instant" });
   }, []);
   useEffect(() => {
-    history.replaceState({ s: step }, "", location.href);
+    // a guess link that can't be read is just the front door
+    history.replaceState({ s: step }, "", step === "home" && location.pathname !== "/" ? "/" : location.href);
     const back = (e: PopStateEvent) => {
       const s = (e.state?.s ?? "home") as Step;
       // these two cannot be gone back into
@@ -183,16 +185,7 @@ export function App() {
           )}
           {step === "guess" && friend && <Guess rings={friend.rings} fat={friend.fat} onLook={setLook} onStart={start} />}
         </div>
-        {step === "home" && (
-          <p className="wordmark" aria-hidden="true">
-            <span>
-              <b>caliper</b>
-            </span>
-            <span>
-              <b>caliper</b>
-            </span>
-          </p>
-        )}
+        {step === "home" && <Wordmark />}
       </div>
       {step === "home" && <Below onStart={start} />}
     </main>
