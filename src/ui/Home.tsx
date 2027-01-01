@@ -40,7 +40,7 @@ function lookAt(p: Someone, units: Units): Look {
   const { fat } = fatFromTape(p, at(LEVEL.waist), p.sex === "female" && p.age < 60 ? at(LEVEL.hip) : null);
   const who = `${p.sex === "male" ? "man" : "woman"} of ${p.age}, ${showHeight(p.h, units)}, ${showWeight(p.w, units)}`;
   return {
-    shot: { rings, size: p.h / 190, tags: tagsFor(rings, p.h, units, ["waist", "hip"]), jaws: { text: showHeight(p.h, units), marks: p.h / 10 }, lit: null, cut: null, head: 0.17 },
+    shot: { rings, size: p.h / 190, tags: tagsFor(rings, p.h, units, ["waist", "hip"]), jaws: { text: showHeight(p.h, units), marks: p.h / 10 }, lit: null, cut: null, head: 0.17, foot: matchMedia("(max-width: 819px)").matches ? 54 : 0 },
     label: `A figure made of stacked rings: the average ${who}, about ${Math.round(fat)} percent body fat.`,
     note: { big: `${Math.round(fat)}%`, small: `body fat in the average ${who}` },
     plate: false,
@@ -131,12 +131,12 @@ function Slip() {
         <b>0.1 s</b>
       </p>
       <p>
-        <span>Reads 13 girths and lengths off it</span>
+        <span>Takes 13 measurements</span>
         <i />
         <b>0.4 s</b>
       </p>
       <p>
-        <span>Compares them with 25,729 scans</span>
+        <span>Turns them into body fat</span>
         <i />
         <b>0.01 s</b>
       </p>
@@ -148,7 +148,7 @@ function Slip() {
       </p>
       <p className="total">
         <span>Your number, and its range</span>
-        <b>half a minute</b>
+        <b>30 s</b>
       </p>
     </div>
   );

@@ -10,11 +10,19 @@ export function Share({ rings, fat, low, high }: { rings: Ring[]; fat: number; l
   const [busy, setBusy] = useState(false);
   const [told, setTold] = useState("");
   useEffect(() => {
-    let on = true;
-    document.fonts.ready.then(() => on && paintPoster(view.current!.getContext("2d")!, { rings, fat, low, high, secret }, 0.45));
-    return () => {
-      on = false;
+    const el = view.current!;
+    const draw = () => {
+      // drawn at the size it is shown, so the thin lines stay lines
+      const size = (el.clientWidth * Math.min(3, devicePixelRatio || 1)) / POSTER.w;
+      if (!size) return;
+      el.width = Math.round(POSTER.w * size);
+      el.height = Math.round(POSTER.h * size);
+      paintPoster(el.getContext("2d")!, { rings, fat, low, high, secret }, 0.45, size);
     };
+    const fit = new ResizeObserver(draw);
+    fit.observe(el);
+    void document.fonts.ready.then(draw);
+    return () => fit.disconnect();
   }, [rings, fat, low, high, secret]);
 
   const run = async (job: () => Promise<string>) => {
@@ -30,7 +38,7 @@ export function Share({ rings, fat, low, high }: { rings: Ring[]; fat: number; l
   const poster = { rings, fat, low, high, secret };
   return (
     <div className="share">
-      <canvas ref={view} width={POSTER.w} height={POSTER.h} role="img" aria-label={secret ? "Picture of your rings with the number left out" : "Picture of your rings with the number"} />
+      <canvas ref={view} role="img" aria-label={secret ? "Picture of your rings with the number left out" : "Picture of your rings with the number"} />
       <div>
         <h2>Send your rings</h2>
         <p>Only the rings are shared, never the photo.</p>
@@ -56,6 +64,8 @@ export function Share({ rings, fat, low, high }: { rings: Ring[]; fat: number; l
           >
             Let a friend guess
           </button>
+        </p>
+        <p className="actions">
           <button className="plain" disabled={busy} onClick={() => run(async () => (await hand(await posterPicture(poster)), ""))}>
             Save the picture
           </button>

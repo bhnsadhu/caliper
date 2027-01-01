@@ -1,59 +1,70 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import report from "../model/report.json";
 
-const ALL = [0, 55] as const;
-const SIZE = 640;
-const at = (v: number) => ((v - ALL[0]) / (ALL[1] - ALL[0])) * SIZE;
+const TOP = 55;
+const LEFT = 40;
+const FOOT = 52;
 const one = (v: number) => v.toFixed(1);
 
 /** Every dot is a person the networks had not seen, placed by what Caliper said and what the scanner said. */
 function Dots() {
+  const box = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState(0);
   const [on, setOn] = useState<number | null>(null);
+  useEffect(() => {
+    const fit = new ResizeObserver(([e]) => setSize(Math.max(0, e.contentRect.width - LEFT)));
+    fit.observe(box.current!);
+    return () => fit.disconnect();
+  }, []);
   const dots = report.dots as [number, number, number][];
+  const at = (v: number) => (v / TOP) * size;
   const pick = on === null ? null : dots[on];
+  const find = (e: React.PointerEvent) => {
+    const r = box.current!.getBoundingClientRect();
+    const [x, y] = [e.clientX - r.left - LEFT, size - (e.clientY - r.top)];
+    let best = -1;
+    let d = 30 ** 2;
+    dots.forEach(([a, b], i) => {
+      const q = (at(b) - x) ** 2 + (at(a) - y) ** 2;
+      if (q < d) [d, best] = [q, i];
+    });
+    setOn(best < 0 ? null : best);
+  };
   return (
     <figure className="dots">
-      <svg
-        viewBox={`-44 -8 ${SIZE + 52} ${SIZE + 56}`}
-        role="img"
-        aria-label={`Scatter chart of ${dots.length} people. Caliper's estimates run close to the DXA scanner's numbers along the diagonal, missing by ${one(report.photo.all.miss)} points on average.`}
-        onPointerMove={(e) => {
-          const box = e.currentTarget.getBoundingClientRect();
-          const k = (SIZE + 52) / box.width;
-          const x = (e.clientX - box.left) * k - 44;
-          const y = SIZE - ((e.clientY - box.top) * k - 8);
-          let best = -1;
-          let d = 26 ** 2;
-          dots.forEach(([a, b], i) => {
-            const q = (at(b) - x) ** 2 + (at(a) - y) ** 2;
-            if (q < d) [d, best] = [q, i];
-          });
-          setOn(best < 0 ? null : best);
-        }}
-        onPointerLeave={() => setOn(null)}
-      >
-        <path className="near" d={`M0 ${SIZE - at(3)}L${SIZE - at(3)} 0H${SIZE}V${at(3)}L${at(3)} ${SIZE}H0Z`} />
-        {dots.map(([a, b], i) => (
-          <circle key={i} cx={at(b)} cy={SIZE - at(a)} r={i === on ? 8 : 4} className={i === on ? "dot on" : "dot"} />
-        ))}
-        {[10, 20, 30, 40, 50].map((v) => (
-          <g key={v}>
-            <text x={at(v)} y={SIZE + 24} textAnchor="middle">
-              {v}
+      <div ref={box} onPointerMove={find} onPointerDown={find} onPointerLeave={() => setOn(null)}>
+        {size > 0 && (
+          <svg
+            width={size + LEFT}
+            height={size + FOOT}
+            viewBox={`${-LEFT} 0 ${size + LEFT} ${size + FOOT}`}
+            role="img"
+            aria-label={`Scatter chart of ${dots.length} people. Caliper's estimates run close to the DXA scanner's numbers along the diagonal, missing by ${one(report.photo.all.miss)} points on average.`}
+          >
+            <path className="near" d={`M0 ${size - at(3)}L${size - at(3)} 0H${size}V${at(3)}L${at(3)} ${size}H0Z`} />
+            {dots.map(([a, b], i) => (
+              <circle key={i} cx={at(b)} cy={size - at(a)} r={i === on ? 8 : size < 480 ? 2.6 : 4} className={i === on ? "dot on" : "dot"} />
+            ))}
+            {[10, 20, 30, 40, 50].map((v) => (
+              <g key={v}>
+                <text x={at(v)} y={size + 24} textAnchor="middle">
+                  {v}
+                </text>
+                <text x={-12} y={size - at(v) + 5} textAnchor="end">
+                  {v}
+                </text>
+              </g>
+            ))}
+            <text x={size} y={size + 46} textAnchor="end">
+              DXA scanner, %
             </text>
-            <text x={-12} y={SIZE - at(v) + 5} textAnchor="end">
-              {v}
+            <text x={4} y={16}>
+              Caliper, %
             </text>
-          </g>
-        ))}
-        <text x={SIZE} y={SIZE + 46} textAnchor="end">
-          DXA scanner, %
-        </text>
-        <text x={4} y={12}>
-          Caliper, %
-        </text>
-      </svg>
-      <figcaption>{pick ? `The scanner said ${one(pick[1])}%. Caliper said ${one(pick[0])}%.` : "Point at a dot. The pale band is within 3 points."}</figcaption>
+          </svg>
+        )}
+      </div>
+      <figcaption>{pick ? `The scanner said ${one(pick[1])}%. Caliper said ${one(pick[0])}%.` : "Each dot is one person. Inside the pale band, Caliper was within 3 points."}</figcaption>
     </figure>
   );
 }
@@ -61,7 +72,7 @@ function Dots() {
 const ROWS: [string, number][] = [
   ["Caliper, from a photo", report.photo.all.miss],
   ["The same, if you tape your own waist and hips", report.tape.all.miss],
-  ["Height and waist formula (RFM)", report.rfm.all.fair],
+  ["Height and waist formula (RFM), with a tape", report.rfm.all.fair],
   ["BMI formula", report.bmi.all.fair],
 ];
 

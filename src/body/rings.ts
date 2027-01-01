@@ -68,5 +68,29 @@ export function averageBody(sex: Sex, h: number, w: number): Ring[] {
       out.push({ row: r, part: "armL", x: -x, a: arm, z: az, b }, { row: r, part: "armR", x, a: arm, z: az, b });
     }
   }
-  return out;
+  return joinArms(out);
+}
+
+/**
+ * People's arms part from the body at different heights, which leaves a notch under the average shoulder.
+ * This carries the shoulder line down to where the arms start and tucks the chest in between them.
+ */
+function joinArms(rings: Ring[]): Ring[] {
+  const torso = new Map(rings.filter((r) => r.part === "torso").map((r) => [r.row, r]));
+  const arms = rings.filter((r) => r.part === "armR");
+  const first = arms[0];
+  if (!first) return rings;
+  let wide = first.row - 1;
+  for (let r = first.row - 10; r < first.row; r++) if ((torso.get(r)?.a ?? 0) > (torso.get(wide)?.a ?? 0)) wide = r;
+  const from = torso.get(wide)?.a ?? 0;
+  const to = first.x + first.a;
+  for (let r = wide + 1; r < first.row; r++) {
+    const t = torso.get(r);
+    if (t) t.a = from + ((to - from) * (r - wide)) / (first.row - wide);
+  }
+  for (const q of arms) {
+    const t = torso.get(q.row);
+    if (t) t.a = Math.min(t.a, q.x - q.a - 0.002);
+  }
+  return rings;
 }

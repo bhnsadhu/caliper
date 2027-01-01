@@ -15,16 +15,16 @@ export interface Poster {
 const LEFT = 64;
 
 /** A 4:5 picture of your rings, drawn here and now. Nothing in it comes from the photo itself. */
-export function paintPoster(c: CanvasRenderingContext2D, p: Poster, yaw: number): void {
+export function paintPoster(c: CanvasRenderingContext2D, p: Poster, yaw: number, size = 1): void {
   const { w, h } = POSTER;
-  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.setTransform(size, 0, 0, size, 0, 0);
   c.fillStyle = BLUE;
   c.fillRect(0, 0, w, h);
   const view: View = { cx: w * 0.6, top: 92, scale: 1120, yaw, pitch: 0.2 };
   const marks = new Map<Ring, number>();
   const at = measuredRings(p.rings);
   for (const k of ["waist", "hip"] as const) at.get(k)?.forEach((r) => marks.set(r, 1));
-  drawBody(c, p.rings, view, { ...LOOK, width: 2 }, marks);
+  drawBody(c, p.rings, view, { ...LOOK, width: Math.max(2, 0.55 / size) }, marks);
 
   c.fillStyle = "#ffffff";
   c.textAlign = "left";

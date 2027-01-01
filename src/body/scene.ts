@@ -34,6 +34,8 @@ export interface Shot {
   jaws: { text: string; marks: number } | null;
   /** share of the stage's height to leave free at the top, for words */
   head?: number;
+  /** pixels to leave free under the floor */
+  foot?: number;
   lit: number | null;
   cut: Cut | null;
 }
@@ -55,6 +57,9 @@ export class Scene {
   private jaw = 0;
   private grip = { text: "", marks: 0 };
   private head = 0.06;
+  private foot = 0;
+  /** how far the figure steps aside for the beam on a narrow stage, as a share of its width */
+  private aside = 0;
   private tagIn = 0;
   private last = 0;
   private raf = 0;
@@ -93,6 +98,8 @@ export class Scene {
     if (!this.cur.size) {
       for (const r of s.rings) this.cur.set(key(r), { ...r });
       this.head = s.head ?? 0.06;
+      this.foot = s.foot ?? 0;
+      this.aside = s.jaws ? 1 : 0;
       this.size = s.size;
     }
   }
@@ -130,11 +137,11 @@ export class Scene {
 
   view(): View {
     const top = this.h * this.head;
-    const free = this.h * 0.945 - top;
+    const free = this.h - Math.max(this.h * 0.055, 26, this.foot) - top;
     const room = Math.min(free, this.w * 1.5);
     const scale = room * this.size;
     const floor = top + (free + room) / 2;
-    return { cx: this.w / 2, top: floor - scale * Math.cos(this.pitch), scale, yaw: this.yaw, pitch: this.pitch };
+    return { cx: this.w * (0.5 + (this.w < 600 ? 0.06 * this.aside : 0)), top: floor - scale * Math.cos(this.pitch), scale, yaw: this.yaw, pitch: this.pitch };
   }
 
   private tick = (now: number): void => {
@@ -180,6 +187,8 @@ export class Scene {
       }
     this.size = f(this.size, s.size);
     this.head = f(this.head, s.head ?? 0.06);
+    this.foot = f(this.foot, s.foot ?? 0);
+    this.aside = f(this.aside, s.jaws ? 1 : 0);
     this.pitch = snap ? 0.24 : ease(this.pitch, 0.24, dt, 420);
     this.jaw = f(this.jaw, s.jaws ? 1 : 0);
     this.tagIn = snap ? 1 : Math.min(1, this.tagIn + dt / 900);
@@ -276,8 +285,17 @@ export class Scene {
     c.globalAlpha = 1;
   }
 
+  /** How far the arms reach from the middle of the body between two slices, seen from the front. */
+  private arms(from: number, to: number): number {
+    let far = 0;
+    for (const r of this.shot.rings) if ((r.part === "armL" || r.part === "armR") && r.row > from && r.row < to) far = Math.max(far, Math.abs(r.x) + r.a);
+    return far;
+  }
+
   private paintTags(c: CanvasRenderingContext2D, v: View, k: number): void {
     const big = v.scale > 520 ? 18 : 15;
+    const tall = (big * 1.8 * ROWS) / v.scale;
+    const taken: { side: number; y: number }[] = [];
     c.textBaseline = "alphabetic";
     c.textAlign = "left";
     this.shot.tags.forEach((t, i) => {
@@ -292,19 +310,29 @@ export class Scene {
       const name = c.measureText(`${t.title} `).width;
       c.font = `600 ${big}px Archivo, sans-serif`;
       const all = name + c.measureText(t.value).width;
-      // clear of the arms, and never off the stage
-      const edge = Math.min(this.w / 2 - 14, v.scale * 0.21 + all);
+      // words sit on their line, or hang under it when the tag above is too close
+      const under = taken.some((q) => q.side === t.side && my > q.y && my - q.y < big * 1.8);
+      taken.push({ side: t.side, y: my });
+      const base = under ? my + big + 4 : my - 8;
+      // clear of the arms where there is room, over them where there isn't, never off the stage
+      const clear = this.arms(t.row - (under ? 3 : tall), t.row + (under ? tall : 3)) * v.scale + 14;
+      const edge = Math.min((t.side > 0 ? this.w - v.cx : v.cx) - 14, Math.max(v.scale * 0.21, clear) + all);
       const x0 = mx + t.side * (reach * v.scale + 5);
       const x1 = v.cx + t.side * edge;
       const from = t.side > 0 ? x1 - all : x1;
       const dim = this.shot.lit !== null && this.shot.lit !== i;
+      c.globalAlpha = on;
+      if (edge < clear + all) {
+        c.fillStyle = BLUE;
+        c.fillRect(from - 7, base - big - 1, all + 14, big + 7);
+      }
       c.globalAlpha = on * (dim ? 0.45 : 1);
       c.fillStyle = LOOK.mark;
       c.fillRect(Math.min(x0, x0 + (x1 - x0) * on), my - 1, Math.abs(x1 - x0) * on, 2);
       c.fillStyle = WHITE;
-      c.fillText(t.value, from + name, my - 8);
+      c.fillText(t.value, from + name, base);
       c.font = `400 ${big}px Archivo, sans-serif`;
-      c.fillText(t.title, from, my - 8);
+      c.fillText(t.title, from, base);
       c.globalAlpha = 1;
     });
   }
