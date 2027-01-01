@@ -1,0 +1,15 @@
+{
+  "image": "/example/outline.png",
+  "sex": "male",
+  "h": 172.75,
+  "w": 76.65,
+  "age": 35,
+  "scanned": {
+    "chest": 102.1,
+    "waist": 86.6,
+    "hip": 102.7,
+    "thigh": 56.4,
+    "calf": 37.3,
+    "bicep": 32.7
+  }
+}
