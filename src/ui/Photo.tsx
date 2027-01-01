@@ -4,6 +4,7 @@ import type { Profile } from "../lib/store";
 import { unlockVoice } from "../lib/say";
 import { howFar, type Progress } from "../vision/engine";
 import type { Look } from "./Home";
+import { headroom } from "./narrow";
 
 interface Props {
   me: Profile;
@@ -22,7 +23,7 @@ export function Photo({ me, problem, loaded, onCamera, onFile, onLook }: Props) 
   const canFilm = typeof navigator !== "undefined" && Boolean(navigator.mediaDevices?.getUserMedia);
   useEffect(() => {
     onLook({
-      shot: { rings: averageBody(me.sex ?? "female", me.h, me.w), size: 1, tags: [], jaws: { text: "head to heels in the picture", marks: me.h / 10 }, lit: null, cut: null },
+      shot: { rings: averageBody(me.sex ?? "female", me.h, me.w), size: 1, tags: [], jaws: { text: "head to heels in the picture", marks: me.h / 10 }, lit: null, cut: null, head: headroom() },
       label: "A figure showing how to stand: facing you, arms held away from the body, feet apart.",
       note: null,
       plate: false,
@@ -54,7 +55,7 @@ export function Photo({ me, problem, loaded, onCamera, onFile, onLook }: Props) 
       <ul className="tips">
         <li>Underwear, or something tight. Loose clothes get measured as you.</li>
         <li>Arms away from your sides, feet apart.</li>
-        <li>Phone upright at hip height, about two metres away.</li>
+        <li>Phone upright at hip height, about {me.units === "metric" ? "two metres" : "seven feet"} away.</li>
         <li>Only you in the picture, head to heels.</li>
       </ul>
       <p className="actions">

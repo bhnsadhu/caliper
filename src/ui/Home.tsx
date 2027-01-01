@@ -3,10 +3,12 @@ import { averageBody, type Ring, type Sex } from "../body/rings";
 import { girth, LEVEL, rowAt } from "../body/trace";
 import type { Shot } from "../body/scene";
 import { estimate } from "../model/fat";
+import report from "../model/report.json";
 import { fromText, unpackRings } from "../lib/pack";
 import { showGirth, showHeight, showWeight, type Units } from "../lib/units";
 import { useEntrance } from "./entrance";
 import { Hero } from "./First";
+import { narrow } from "./narrow";
 import { Pair } from "./Pair";
 import { tagsFor } from "./tags";
 import twins from "../model/twins.json";
@@ -27,7 +29,7 @@ const PEOPLE: Someone[] = [
   { sex: "male", age: 29, h: 186, w: 79 },
 ];
 const HOLD = 5200;
-/** Two real men of one height and one weight, from BodyM's test set. Nobody wrote their ages down. */
+/** Two real men of one height and one weight, from BodyM's test set, as the networks read them. Nobody wrote their ages down. */
 const TWIN_AGE = 40;
 const TWINS = twins.map((t) => ({ ...t, rings: unpackRings(fromText(t.body)), fat: estimate({ sex: "male", age: TWIN_AGE, h: t.h, w: t.w }, t).fat }));
 const BODIES = TWINS.map((t) => t.rings);
@@ -50,7 +52,7 @@ const onStage = (rings: Ring[], h: number, units: Units, known?: { waist: number
   lit: null,
   cut: null,
   head: 0.17,
-  foot: matchMedia("(max-width: 819px)").matches ? 54 : 0,
+  foot: narrow() ? 54 : 0,
 });
 function lookAt(p: Someone, units: Units): Look {
   const rings = averageBody(p.sex, p.h, p.w);
@@ -151,13 +153,16 @@ export function Home({ units, onLook, onStart, onExample }: { units: Units; onLo
             </button>
           ))}
         </div>
-        <p>A scale can't tell them apart. Their shape does, and a photo has the shape in it. (Nobody noted their ages, so both are read as {TWIN_AGE}.)</p>
+        <p>
+          A scale can't tell them apart. Their outlines can. The test set holds {report.sameSize.pairs} pairs like this, the same size but with waists at least {units === "metric" ? "7.6 cm" : "3 inches"} apart, and the photos put {report.sameSize.right} of them in the right order. (Nobody noted
+          these two men's ages, so both are read as {TWIN_AGE}.)
+        </p>
       </section>
     </div>
   );
 }
 
-/** The whole trip as a receipt, with the times it really takes. */
+/** The whole trip as a receipt. The middle part was timed with one photo, in Chrome, on a laptop. */
 function Slip() {
   return (
     <div className="printer">
@@ -166,14 +171,14 @@ function Slip() {
       <p>
         <span>Height, weight, age, sex</span>
         <i />
-        <b>15 s</b>
+        <b>about 15 s</b>
       </p>
       <p>
         <span>Step back and hold still</span>
         <i />
-        <b>10 s</b>
+        <b>about 10 s</b>
       </p>
-      <h3>Your phone</h3>
+      <h3>This tab, timed on a laptop</h3>
       <p>
         <span>Finds your outline</span>
         <i />
@@ -182,12 +187,12 @@ function Slip() {
       <p>
         <span>Takes 13 measurements</span>
         <i />
-        <b>0.4 s</b>
+        <b>0.3 s</b>
       </p>
       <p>
         <span>Turns them into body fat</span>
         <i />
-        <b>0.01 s</b>
+        <b>0.0001 s</b>
       </p>
       <h3>Nobody</h3>
       <p>
@@ -197,7 +202,7 @@ function Slip() {
       </p>
       <p className="total">
         <span>Your number, and its range</span>
-        <b>30 s</b>
+        <b>about 30 s</b>
       </p>
     </div>
     </div>

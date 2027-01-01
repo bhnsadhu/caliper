@@ -20,7 +20,7 @@ export function paintPoster(c: CanvasRenderingContext2D, p: Poster, yaw: number,
   c.setTransform(size, 0, 0, size, 0, 0);
   c.fillStyle = BLUE;
   c.fillRect(0, 0, w, h);
-  const view: View = { cx: w * 0.6, top: 92, scale: 1120, yaw, pitch: 0.2 };
+  const view: View = { cx: w * 0.655, top: 92, scale: 1120, yaw, pitch: 0.2 };
   const marks = new Map<Ring, number>();
   const at = measuredRings(p.rings);
   for (const k of ["waist", "hip"] as const) at.get(k)?.forEach((r) => marks.set(r, 1));

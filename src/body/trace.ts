@@ -70,7 +70,10 @@ export function traceBody(front: Aligned, sex: Sex, h: number, w: number, g: Gir
     const over = all.find((q) => q[0] - 1 <= c && c <= q[1] + 1);
     let left: Run[];
     let right: Run[];
-    if (!split && over && (r < ROWS * 0.47 || size(over) / SPAN > 0.11)) {
+    // two stretches of about the same width are legs, even where the gap between them is off to one side
+    const [wide, next] = [...all].sort((p, q) => size(q) - size(p));
+    const legs = r >= ROWS * 0.47 && next && size(next) > 0.45 * size(wide);
+    if (!split && over && !legs && (r < ROWS * 0.47 || size(over) / SPAN > 0.11)) {
       put("torso", over, b);
       left = all.filter((q) => q[1] < over[0]);
       right = all.filter((q) => q[0] > over[1]);

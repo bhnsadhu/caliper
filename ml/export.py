@@ -6,6 +6,7 @@ src/model/measure.bin         outline networks: 4-byte header length, JSON heade
 src/model/fat.json            fat networks and the error model that goes with them
 src/model/fixtures.json       inputs and the answers Python gives, for src/model/*.test.ts
 src/model/example.json        the example on the site: one test person's outlines and scanned girths
+data/twins.json               two test people of one size, for scripts/twins.mjs
 """
 import json
 import struct
@@ -25,6 +26,8 @@ ROOT = Path(__file__).parent.parent
 SEXES = ("female", "male")
 # A test person the networks never saw, picked because the error on them is an ordinary one.
 EXAMPLE = ("testA", "a8c3ff8af534723a4c5b8b992dfabc88")
+# Two test people of one height and one weight, 9 cm apart at the waist on the scanner.
+TWINS = ("testB", ["6778004efaad6f363ea24b0f93b196e9", "219037e52331665aeee34e111cad2423"])
 
 
 def folded(weights, i):
@@ -144,10 +147,27 @@ def example():
     (ROOT / "src" / "model" / "example.json").write_text(json.dumps(out, indent=2) + "\n")
 
 
+def twins(members):
+    """What the networks read off each of the two, not what the scanner said."""
+    split, photos = TWINS
+    outlines_, people = girths.load(split)
+    rows = []
+    for photo in photos:
+        p = people[people.photo_id == photo]
+        girth = dict(zip(girths.TARGETS, girths.predict(members, outlines_[p.index.values], p)[0]))
+        rows.append(dict(
+            sex=p.gender.iloc[0], h=float(p.height_cm.iloc[0]), w=float(p.weight_kg.iloc[0]),
+            girths={g: round(float(girth[g]), 1) for g in ("chest", "waist", "hip", "thigh", "calf", "bicep")},
+            outline=pack(outlines_[p.index[0]].numpy()),
+        ))  # fmt: skip
+    (girths.DATA / "twins.json").write_text(json.dumps(rows, separators=(",", ":")) + "\n")
+
+
 if __name__ == "__main__":
     example()
     members = girths.members()
     measure_bin(members)
+    twins(members)
     examples = dict(outlines=outline_examples(members), fat=fat_json())
     (ROOT / "src" / "model" / "fixtures.json").write_text(json.dumps(examples, separators=(",", ":")) + "\n")
     for f in ("src/model/measure.bin", "src/model/fat.json", "src/model/fixtures.json"):

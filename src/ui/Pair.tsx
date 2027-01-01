@@ -39,5 +39,5 @@ export function Pair({ bodies, on }: { bodies: Ring[][]; on: number }) {
       cancelAnimationFrame(frame);
     };
   }, [bodies, on]);
-  return <canvas ref={el} className="pair" role="img" aria-label="The two men as stacked rings, side by side. The second one's belly comes much further forward." />;
+  return <canvas ref={el} className="pair" role="img" aria-label="The two men as stacked rings, side by side. The second one is much thicker around the waist." />;
 }

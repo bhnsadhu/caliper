@@ -74,6 +74,16 @@ def girth_report(p):
     return out
 
 
+def same_size(p):
+    """Pairs a scale can't tell apart: one sex, heights within half an inch, weights within 3 pounds,
+    but waists at least 3 inches apart on the scanner. How often do the photos put them in the right order?"""
+    q = p.drop_duplicates("subject_id")
+    a, b = np.triu_indices(len(q), 1)
+    gap = lambda c: q[c].values[a] - q[c].values[b]
+    k = (gap("male") == 0) & (np.abs(gap("height_cm")) <= 1.27) & (np.abs(gap("weight_kg")) <= 1.36) & (np.abs(gap("waist")) >= 7.62)
+    return dict(pairs=int(k.sum()), right=int((gap("waist")[k] * gap("waist_photo")[k] > 0).sum()))
+
+
 def error_moments(p):
     """Mean square waist and hip error, bias included, with every person counting once."""
     e = np.stack([p[f"{g}_photo"] - p[g] for g in ("waist", "hip")], 1)
@@ -304,6 +314,7 @@ def main():
             scans=len(t), hips=len(h), dropped=int(p[~p.sound].subject_id.nunique()),
         ),  # fmt: skip
         girths=girth_report(sound),
+        sameSize=same_size(sound),
         tape=score(tape[hips, 0], h),
         tapeEveryone=score(tape[:, 0], t),
         photo=photo,
