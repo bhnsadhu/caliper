@@ -3,6 +3,8 @@ import { PoseLandmarker } from "@mediapipe/tasks-vision";
 // the body model's runtime is served from this site with everything else, never from a CDN
 import runtime from "@mediapipe/tasks-vision/wasm/vision_wasm_module_internal.js?url";
 import wasm from "@mediapipe/tasks-vision/wasm/vision_wasm_module_internal.wasm?url";
+import body from "./pose_landmarker_full.task?url";
+import girths from "../model/measure.bin?url";
 import { measure, readMeasureModel, type MeasureModel } from "../model/measure";
 import { align, largest, type Aligned } from "./silhouette";
 import type { Point } from "./checks";
@@ -32,7 +34,7 @@ let model: MeasureModel | null = null;
 let warming: Promise<void> | null = null;
 
 /** Rough sizes in bytes, so there is something to count towards before the first byte arrives. */
-const FILES = { [wasm]: 13.8e6, "/models/pose_landmarker_full.task": 9.4e6, "/models/measure.bin": 3.3e6 };
+const FILES = { [wasm]: 13.8e6, [body]: 9.4e6, [girths]: 3.3e6 };
 const ALL = Object.values(FILES).reduce((a, b) => a + b, 0);
 const got: Record<string, number> = {};
 
@@ -60,18 +62,14 @@ async function download(url: string): Promise<Uint8Array<ArrayBuffer>> {
 
 function warm(): Promise<void> {
   warming ??= (async () => {
-    const [code, body, girths] = await Promise.all([
-      download(wasm),
-      download("/models/pose_landmarker_full.task"),
-      download("/models/measure.bin"),
-    ]);
+    const [code, finder, tape] = await Promise.all([download(wasm), download(body), download(girths)]);
     self.postMessage({ got: ALL, all: ALL });
-    model = readMeasureModel(girths.buffer);
+    model = readMeasureModel(tape.buffer);
     const wasmBinaryPath = URL.createObjectURL(new Blob([code], { type: "application/wasm" }));
     pose = await PoseLandmarker.createFromOptions(
       { wasmLoaderPath: runtime, wasmBinaryPath },
       {
-        baseOptions: { modelAssetBuffer: body, delegate: "CPU" },
+        baseOptions: { modelAssetBuffer: finder, delegate: "CPU" },
         runningMode: "IMAGE",
         numPoses: 1,
         outputSegmentationMasks: true,

@@ -2,7 +2,7 @@
 
     python export.py
 
-public/models/measure.bin     outline networks: 4-byte header length, JSON header, half-precision weights
+src/model/measure.bin         outline networks: 4-byte header length, JSON header, half-precision weights
 src/model/fat.json            fat networks and the error model that goes with them
 src/model/fixtures.json       inputs and the answers Python gives, for src/model/*.test.ts
 src/model/example.json        the example on the site: one test person's outlines and scanned girths
@@ -66,8 +66,7 @@ def measure_bin(members):
     )
     text = json.dumps(head, separators=(",", ":")).encode()
     text += b" " * (-(4 + len(text)) % 4)
-    (ROOT / "public" / "models").mkdir(parents=True, exist_ok=True)
-    (ROOT / "public" / "models" / "measure.bin").write_bytes(struct.pack("<I", len(text)) + text + b"".join(blobs))
+    (ROOT / "src" / "model" / "measure.bin").write_bytes(struct.pack("<I", len(text)) + text + b"".join(blobs))
 
 
 def outline_examples(members):
@@ -151,5 +150,5 @@ if __name__ == "__main__":
     measure_bin(members)
     examples = dict(outlines=outline_examples(members), fat=fat_json())
     (ROOT / "src" / "model" / "fixtures.json").write_text(json.dumps(examples, separators=(",", ":")) + "\n")
-    for f in ("public/models/measure.bin", "src/model/fat.json", "src/model/fixtures.json"):
+    for f in ("src/model/measure.bin", "src/model/fat.json", "src/model/fixtures.json"):
         print(f, round((ROOT / f).stat().st_size / 1e3), "kB")

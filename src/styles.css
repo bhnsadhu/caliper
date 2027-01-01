@@ -101,9 +101,10 @@ h2 {
 }
 .sr {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  width: 1em;
+  height: 1em;
   overflow: hidden;
+  white-space: nowrap;
   clip-path: inset(50%);
 }
 
@@ -218,19 +219,20 @@ p .plain {
 .plate {
   position: absolute;
   inset: 0;
-  margin: auto;
-  width: auto;
-  height: 88%;
-  max-width: calc(100% - 2 * var(--gutter));
-  object-fit: contain;
+  padding: 6vh var(--gutter);
+  background: var(--stage);
   opacity: 0;
   pointer-events: none;
-  background: var(--stage);
-  box-shadow: 0 0 0 100vmax var(--stage);
   transition: opacity 0.7s var(--out);
 }
 .plate[data-on] {
   opacity: 1;
+}
+.plate img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 .column {
   position: relative;
@@ -357,9 +359,15 @@ p .plain {
 }
 .slip i {
   flex: 1;
-  align-self: stretch;
-  background: radial-gradient(circle, currentColor 1.5px, transparent 2px) 0 72% / 9px 5px repeat-x;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-style: normal;
+  letter-spacing: 0.3em;
   opacity: 0.55;
+}
+.slip i::before {
+  content: "................................................................";
 }
 .slip b {
   font-weight: 400;
@@ -858,13 +866,17 @@ p .plain {
   height: 14px;
   background: var(--mark-ink);
   clip-path: polygon(0 52%, 14% 38%, 38% 62%, 86% 4%, 100% 17%, 39% 92%);
-  transform: scale(0);
-  transition: transform 0.22s var(--out);
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity 0.12s,
+    transform 0.22s var(--out);
 }
 .check input:checked {
   background: var(--mark);
 }
 .check input:checked::before {
+  opacity: 1;
   transform: none;
 }
 .sharper {

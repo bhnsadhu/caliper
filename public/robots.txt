@@ -16,8 +16,7 @@ User-agent: ImagesiftBot
 User-agent: omgili
 Disallow: /
 
-# Search engines: the page yes, query-string variants and model files no.
+# Search engines: the page yes, query-string variants no.
 User-agent: *
 Allow: /
 Disallow: /*?*
-Disallow: /models/

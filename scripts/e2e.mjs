@@ -9,9 +9,9 @@ const standIn = readFileSync("scripts/standin.js", "utf8");
 let base = process.argv[2];
 let server;
 if (!base) {
-  server = spawn("npx", ["vite", "preview", "--port", "5398", "--strictPort"], { stdio: "ignore" });
+  server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "preview", "--port", "5398", "--strictPort", "--bypass-lock"], { stdio: ["ignore", "ignore", "inherit"] });
   base = "http://localhost:5398/";
-  for (let i = 0; i < 50 && !(await fetch(base).catch(() => null))?.ok; i++) await new Promise((r) => setTimeout(r, 200));
+  for (let i = 0; i < 150 && !(await fetch(base).catch(() => null))?.ok; i++) await new Promise((r) => setTimeout(r, 200));
 }
 const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--mute-audio"] });
 let failed = 0;

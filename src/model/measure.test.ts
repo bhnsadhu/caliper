@@ -5,7 +5,7 @@ import { measure, readMeasureModel, type AllGirths } from "./measure";
 import { align, COLS_IN, mirror, ROWS_IN, type Aligned } from "../vision/silhouette";
 import type { Sex } from "../body/rings";
 
-const file = readFileSync("public/models/measure.bin");
+const file = readFileSync("src/model/measure.bin");
 const model = readMeasureModel(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer);
 
 /** Outlines are stored as [value, run length] pairs. */

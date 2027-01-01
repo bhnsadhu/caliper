@@ -125,7 +125,9 @@ export function App() {
     <>
       <div className="split" data-step={step}>
         <Stage ref={stage} shot={look.shot} label={look.label}>
-          <img className="plate" data-on={look.plate || undefined} src="/art/durer-1528.webp" width="1180" height="1924" alt="" loading="lazy" />
+          <div className="plate" data-on={look.plate || undefined}>
+            <img src="/art/durer-1528.webp" width="1180" height="1924" alt="" loading="lazy" />
+          </div>
           {look.note && (
             <p className="note" key={look.note.small}>
               <b>{look.note.big}</b>
