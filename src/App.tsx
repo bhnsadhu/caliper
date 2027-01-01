@@ -184,14 +184,14 @@ export function App() {
           {step === "guess" && friend && <Guess rings={friend.rings} fat={friend.fat} onLook={setLook} onStart={start} />}
         </main>
         {step === "home" && (
-          <div className="wordmark" aria-hidden="true">
-            <p>
-              <span>caliper</span>
-            </p>
-            <p>
-              <span>caliper</span>
-            </p>
-          </div>
+          <p className="wordmark" aria-hidden="true">
+            <span>
+              <b>caliper</b>
+            </span>
+            <span>
+              <b>caliper</b>
+            </span>
+          </p>
         )}
       </div>
       {step === "home" && <Below onStart={start} />}

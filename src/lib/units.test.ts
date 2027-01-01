@@ -25,7 +25,7 @@ test("what is shown reads back as the same value", () => {
   for (let inch = 56; inch <= 80; inch += 0.5) expect(readHeight(showHeight(inch * 2.54, "imperial"), "imperial")).toBeCloseTo(inch * 2.54, 5);
   for (let lb = 90; lb <= 350; lb += 7) expect(readWeight(showWeight(lb * 0.45359237, "imperial"), "imperial")).toBeCloseTo(lb * 0.45359237, 5);
   expect(readGirth(showGirth(86.4, "metric"), "metric")).toBeCloseTo(86.4, 5);
-  expect(showHeight(182.88, "imperial")).toBe("6 ft 0 in");
+  expect(showHeight(182.88, "imperial")).toBe("6\u00a0ft\u00a00\u00a0in");
 });
 test("units follow the browser's region", () => {
   expect(defaultUnits("en-US")).toBe("imperial");

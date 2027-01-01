@@ -1,4 +1,4 @@
-// Walks through the real app in Chrome with a pretend camera: node scripts/e2e.mjs [address]
+// Walks through the real app in Chrome with a pretend camera: node scripts/e2e.mjs [address] [home|example|photos|camera|friends]
 // Without an address it serves the production build from dist/.
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -53,6 +53,33 @@ const picture = (page, w, h, pose = {}) =>
     [w, h, pose],
   );
 const choose = async (page, jpg) => page.locator("input[type=file]").setInputFiles({ name: "me.jpg", mimeType: "image/jpeg", buffer: Buffer.from(jpg, "base64") });
+
+async function home() {
+  const { context, page, log } = await visit("", { width: 1280, height: 800 });
+  const report = JSON.parse(readFileSync("src/model/report.json", "utf8"));
+  const jaws = page.getByRole("slider", { name: "The miss you would accept" });
+  const bar = async () => Number.parseInt(await page.locator(".misses b").first().innerText());
+  await jaws.scrollIntoViewIfNeeded();
+  const average = (Math.round(report.photo.all.miss * 10) / 10).toFixed(1);
+  const opened = await page.waitForFunction((v) => document.querySelector(".gauge b").textContent === v, average, { timeout: 5000 }).then(() => true, () => false);
+  ok("home: the jaws open to the average miss by themselves", opened && (await bar()) === report.reach.photo[average * 10], `${average} points, ${await bar()}% inside`);
+  const box = await jaws.boundingBox();
+  await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.3);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.3 + 60, box.y + box.height * 0.3, { steps: 6 });
+  await page.mouse.up();
+  const dragged = Number(await jaws.getAttribute("aria-valuenow"));
+  ok("home: dragging opens them further", Math.abs(dragged - average - 60 / (box.width * (141.87 / 2378))) < 0.11, `${dragged} points`);
+  await jaws.focus();
+  await page.keyboard.press("End");
+  ok("home: so do the keys", (await bar()) === report.reach.photo[50], `${await jaws.getAttribute("aria-valuenow")} points, ${await bar()}% inside`);
+  const [first, second] = [page.getByRole("button", { name: /^Waist/ }).first(), page.getByRole("button", { name: /^Waist/ }).last()];
+  await second.click();
+  await page.waitForTimeout(3000);
+  ok("home: a chosen man stays chosen", (await second.getAttribute("aria-pressed")) === "true" && (await first.getAttribute("aria-pressed")) === "false");
+  ok("home: no errors", !log.errors.length, log.errors.join(" | "));
+  await context.close();
+}
 
 async function example() {
   const { context, page, log } = await visit();
@@ -164,7 +191,7 @@ async function friends() {
 }
 
 const only = process.argv[3];
-const parts = { example, photos, camera, friends };
+const parts = { home, example, photos, camera, friends };
 await Promise.all(Object.entries(parts).filter(([k]) => !only || only === k).map(([k, run]) => run().catch((e) => ok(`${k} finished`, false, e.message.split("\n").slice(0, 3).join(" ")))));
 await browser.close();
 server?.kill();

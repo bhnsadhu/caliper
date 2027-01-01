@@ -11,13 +11,16 @@ export function defaultUnits(lang = typeof navigator === "undefined" ? "en-GB" :
 }
 const tidy = (v: number, d = 0) => String(Number(v.toFixed(d)));
 
+/** A number and its unit stay on one line. */
+const together = (...parts: (string | number)[]) => parts.join("\u00a0");
+
 export function showHeight(cm: number, u: Units): string {
-  if (u === "metric") return `${tidy(cm, 1)} cm`;
+  if (u === "metric") return together(tidy(cm, 1), "cm");
   const total = Math.round((cm / CM) * 2) / 2;
-  return `${Math.floor(total / 12)} ft ${tidy(total % 12, 1)} in`;
+  return together(Math.floor(total / 12), "ft", tidy(total % 12, 1), "in");
 }
-export const showWeight = (kg: number, u: Units) => (u === "metric" ? `${tidy(kg, 1)} kg` : `${tidy(kg / KG)} lb`);
-export const showGirth = (cm: number, u: Units) => (u === "metric" ? `${cm.toFixed(1)} cm` : `${(cm / CM).toFixed(1)} in`);
+export const showWeight = (kg: number, u: Units) => (u === "metric" ? together(tidy(kg, 1), "kg") : together(tidy(kg / KG), "lb"));
+export const showGirth = (cm: number, u: Units) => (u === "metric" ? together(cm.toFixed(1), "cm") : together((cm / CM).toFixed(1), "in"));
 /** Ruler steps, in the reader's own units. */
 export const inches = (cm: number) => cm / CM;
 export const fromInches = (i: number) => i * CM;

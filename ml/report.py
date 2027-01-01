@@ -141,6 +141,18 @@ def score(est, t):
     return out
 
 
+def reach(est, t, level=False):
+    """Percent of people whose estimate lands within 0.0, 0.1, ... 10.0 points of their scan.
+
+    `level` takes each sex's average bias out first, which is the kindest way to read a formula."""
+    e = est - t.y.values
+    if level:
+        male = t.male.values == 1
+        e = e - np.where(male, e[male].mean(), e[~male].mean())
+    e = np.sort(np.abs(e))
+    return [round(float(v)) for v in 100 * np.searchsorted(e, np.arange(101) / 10 + 1e-9) / len(e)]
+
+
 # --- 3. fat from a photo --------------------------------------------------------------------------
 
 
@@ -254,7 +266,8 @@ def main():
         runs.append(r[:, 0])
         z.append(np.abs(r[:, 0] - h.y.values) / total)
     scale = float(np.quantile(np.concatenate(z), 2 / 3))
-    photo = score(np.concatenate(runs), pd.concat([h] * draws, ignore_index=True))
+    everyone = pd.concat([h] * draws, ignore_index=True)
+    photo = score(np.concatenate(runs), everyone)
     for s in photo.values():
         s["n"] //= draws
     photo["repeat"] = round(float(np.sqrt(np.einsum("ij,jk,ik->i", slope, noise, slope)).mean()), 2)
@@ -297,6 +310,10 @@ def main():
         bmi=score(bmi_formula(h).values, h),
         rfm=score(rfm(h).values, h),
         water=dict(**water, cdcBias=water_cdc),
+        reach=dict(
+            photo=reach(np.concatenate(runs), everyone), tape=reach(tape[hips, 0], h),
+            rfm=reach(rfm(h).values, h, level=True), bmi=reach(bmi_formula(h).values, h, level=True),
+        ),  # fmt: skip
         dots=[[round(float(runs[0][i]), 1), round(float(h.y[i]), 1), int(h.male[i])] for i in pick],
         bands=bands(t),
     )

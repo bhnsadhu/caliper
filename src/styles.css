@@ -300,22 +300,23 @@ p .plain {
   animation-range: 0 100svh;
   transform-origin: 100% 100%;
 }
-.wordmark p {
+.wordmark > span {
   position: absolute;
   inset: 0;
 }
-.wordmark p:first-child {
+.wordmark > :first-child {
   color: var(--stage-ink);
   clip-path: inset(0 calc(100% - var(--split)) 0 0);
 }
-.wordmark p:last-child {
+.wordmark > :last-child {
   color: var(--ink);
   clip-path: inset(0 0 0 var(--split));
 }
-.wordmark span {
+.wordmark b {
   position: absolute;
   right: calc(var(--gutter) - 0.02em);
   bottom: 0.17em;
+  font-weight: 400;
   white-space: nowrap;
 }
 .part {
@@ -329,13 +330,17 @@ p .plain {
 .part > p {
   max-width: 46ch;
 }
-.plate-inline {
+.plate-inline,
+.pair {
   display: none;
 }
-.slip {
+.printer {
   align-self: stretch;
   max-width: 520px;
   margin-top: 16px;
+  overflow: clip;
+}
+.slip {
   background: var(--soft);
   padding: 4px 0 0;
   --tooth: 14px;
@@ -383,26 +388,118 @@ p .plain {
   font-weight: 600;
 }
 
+.twins {
+  display: grid;
+  gap: 3px;
+  max-width: 520px;
+}
+.twins button {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px 24px;
+  background: var(--soft);
+}
+.twins button:active {
+  transform: scale(0.985);
+}
+.twins button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--ground);
+}
+.twins b {
+  font-weight: 400;
+  font-size: var(--step-head);
+  letter-spacing: -0.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---- below the split ---- */
 .wide {
   position: relative;
-  padding: clamp(96px, 13vw, 200px) var(--gutter);
+  padding: clamp(72px, 9vw, 140px) var(--gutter) clamp(72px, 9vw, 140px);
 }
 .close-up {
   background: var(--stage);
   color: var(--stage-ink);
 }
+.close-up {
+  container-type: inline-size;
+  overflow: clip;
+}
+.measure {
+  display: grid;
+  /* the text sits in the corner between the beam and the jaws, on the line every column here starts from */
+  grid-template-columns: var(--split) minmax(0, 1fr);
+  grid-template-rows: 23.4cqw auto auto;
+}
+.gauge {
+  position: relative;
+  grid-area: 1 / 1 / -1 / -1;
+  align-self: start;
+  container-type: inline-size;
+  aspect-ratio: 2378 / 940;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: ew-resize;
+}
+.gauge:focus-visible {
+  outline-offset: 12px;
+}
+.gauge img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: auto;
+}
+.gauge .slide {
+  transform: translateX(calc(var(--open) * 17.3012%));
+}
+.gauge b {
+  position: absolute;
+  left: calc(8.47% + var(--open) * 2.983%);
+  top: 73%;
+  translate: -50% -50%;
+  font-weight: 400;
+  font-size: calc(min(8.6, var(--open) * 3) * 1cqw);
+  letter-spacing: -0.05em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.measure-head,
+.measure .misses {
+  position: relative;
+  z-index: 1;
+}
+.measure-head {
+  grid-area: 2 / 2;
+}
+.measure .misses {
+  grid-area: 3 / 2;
+}
+.measure .lead {
+  margin: 20px 0 16px;
+  max-width: 34ch;
+  font-variant-numeric: tabular-nums;
+}
 .wide-in {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: clamp(40px, 6vw, 96px);
+  grid-template-columns: var(--split) minmax(0, 1fr);
   align-items: center;
+  margin-top: clamp(64px, 8vw, 128px);
 }
-.close-up .lead {
-  margin: 28px 0 40px;
-  max-width: 30ch;
+.wide-in > div {
+  padding-right: clamp(32px, 6vw, 96px);
 }
-.close-up .wide-in > div > p:not(.lead) {
+.wide-in .lead {
+  margin-bottom: 32px;
+  max-width: 24ch;
+}
+.wide-in p:not(.lead) {
   margin-top: 20px;
   max-width: 50ch;
 }
@@ -448,17 +545,25 @@ p .plain {
   padding: 10px 0 0 40px;
   font-variant-numeric: tabular-nums;
 }
-.questions {
-  display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-  gap: 32px clamp(32px, 4vw, 64px);
+.near {
+  position: relative;
+  overflow: clip;
 }
-.questions h2 {
-  max-width: 6ch;
+.near h2 {
+  position: absolute;
+  z-index: 1;
+  top: clamp(64px, 8vw, 128px);
+  left: calc(var(--split) + var(--gutter));
+}
+.near img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 .answers {
-  columns: 2;
+  columns: 3;
   column-gap: clamp(32px, 4vw, 64px);
+  padding: 24px var(--gutter) clamp(72px, 9vw, 140px);
 }
 .answers p {
   break-inside: avoid;
@@ -483,9 +588,13 @@ p .plain {
   padding-bottom: 0.24em;
   white-space: nowrap;
 }
+.sign span {
+  display: inline-block;
+}
 .credits {
   font-size: var(--step-small);
-  max-width: 100ch;
+  max-width: 72ch;
+  text-wrap: pretty;
 }
 
 /* ---- the steps ---- */
@@ -913,6 +1022,118 @@ p .plain {
   font-variant-numeric: tabular-nums;
 }
 
+/* ---- how each part arrives: once, the first time it is on screen ---- */
+.part > *,
+.wide-in > div > *,
+.answers > * {
+  transition:
+    opacity 0.7s var(--out),
+    transform 0.9s var(--expo);
+  transition-delay: calc(var(--n, 0) * 70ms);
+}
+.part > :nth-child(2),
+.wide-in > div > :nth-child(2),
+.answers > :nth-child(3n + 2) {
+  --n: 1;
+}
+.part > :nth-child(3),
+.wide-in > div > :nth-child(3),
+.answers > :nth-child(3n) {
+  --n: 2;
+}
+.part > :nth-child(n + 4) {
+  --n: 3;
+}
+.part[data-in="no"] > *,
+.wide-in > [data-in="no"] > *,
+.answers[data-in="no"] > * {
+  opacity: 0;
+  transform: translateY(28px);
+}
+/* the receipt prints a line at a time */
+.slip {
+  transition: transform 1.5s steps(13) 0.25s;
+}
+.part[data-in="no"] .printer {
+  opacity: 1;
+  transform: none;
+}
+.part[data-in="no"] .slip {
+  transform: translateY(-101%);
+}
+/* the two bars are drawn from the left, as wide as the men are heavy */
+.twins button {
+  clip-path: inset(0);
+  transition:
+    clip-path 0.9s var(--expo),
+    background-color 0.35s,
+    color 0.35s,
+    transform 0.14s var(--out);
+}
+.twins button:last-child {
+  transition-delay: 0.09s, 0s, 0s, 0s;
+}
+.part[data-in="no"] .twins {
+  opacity: 1;
+  transform: none;
+}
+.part[data-in="no"] .twins button {
+  clip-path: inset(0 100% 0 0);
+}
+/* dots leave the perfect line for where they really landed */
+.dots .dot {
+  transition: transform 1.2s var(--expo);
+  transition-delay: calc(0.25s + var(--late) * 22ms);
+}
+.dots[data-in="no"] .dot {
+  transform: translateY(var(--off));
+}
+/* the instrument slides in along its own beam */
+.near picture {
+  display: block;
+  transition:
+    transform 1.3s var(--expo),
+    opacity 0.6s;
+}
+.near h2 {
+  transition:
+    transform 0.9s var(--expo) 0.12s,
+    opacity 0.6s 0.12s;
+}
+.near[data-in="no"] picture {
+  opacity: 0;
+  transform: translate(-9%, -7%);
+}
+.near[data-in="no"] h2 {
+  opacity: 0;
+  transform: translateX(40px);
+}
+.sign span {
+  transition: transform 1s var(--expo);
+  transition-delay: calc(var(--n, 0) * 55ms);
+}
+.sign span:nth-child(2) {
+  --n: 1;
+}
+.sign span:nth-child(3) {
+  --n: 2;
+}
+.sign span:nth-child(4) {
+  --n: 3;
+}
+.sign span:nth-child(5) {
+  --n: 4;
+}
+.sign span:nth-child(6) {
+  --n: 5;
+}
+.sign span:nth-child(7) {
+  --n: 6;
+}
+.sign[data-in="no"] span {
+  transform: translateY(60%);
+}
+
 /* ---- phones and narrow windows ---- */
 @media (max-width: 819px) {
   .split {
@@ -962,13 +1183,13 @@ p .plain {
     height: 100svh;
     font-size: 23vw;
   }
-  .wordmark p:first-child {
+  .wordmark > :first-child {
     clip-path: inset(0 0 calc(100% - var(--tall)) 0);
   }
-  .wordmark p:last-child {
+  .wordmark > :last-child {
     clip-path: inset(var(--tall) 0 0 0);
   }
-  .wordmark span {
+  .wordmark b {
     right: auto;
     bottom: auto;
     left: calc(var(--gutter) - 0.05em);
@@ -986,9 +1207,43 @@ p .plain {
     padding: 28px var(--gutter);
     background: var(--stage);
   }
+  .pair {
+    display: block;
+    width: calc(100% + 2 * var(--gutter));
+    aspect-ratio: 1;
+    margin: 4px calc(-1 * var(--gutter));
+    background: var(--stage);
+  }
   .wide-in,
-  .questions {
+  .measure {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .wide-in {
+    gap: 48px;
+  }
+  .wide-in > div {
+    padding-right: 0;
+  }
+  .measure {
+    grid-template-rows: none;
+  }
+  .gauge,
+  .measure-head,
+  .measure .misses {
+    grid-area: auto;
+  }
+  .gauge {
+    width: 185vw;
+    margin: 28px 0 24px;
+  }
+  .near h2 {
+    position: static;
+    padding: 72px var(--gutter) 0;
+  }
+  .near img {
+    width: 160vw;
+    max-width: none;
+    margin-left: -46vw;
   }
   .answers {
     columns: 1;
@@ -1039,6 +1294,12 @@ p .plain {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  [data-in="no"],
+  [data-in="no"] * {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
   }
   *,
   *::before,

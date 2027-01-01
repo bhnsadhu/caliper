@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import report from "../model/report.json";
+import { useEntrance } from "./entrance";
+import { Gauge } from "./Gauge";
 
 const TOP = 55;
 const LEFT = 40;
@@ -31,7 +33,7 @@ function Dots() {
     setOn(best < 0 ? null : best);
   };
   return (
-    <figure className="dots">
+    <figure className="dots" data-in="no">
       <div ref={box} onPointerMove={find} onPointerDown={find} onPointerLeave={() => setOn(null)}>
         {size > 0 && (
           <svg
@@ -43,7 +45,8 @@ function Dots() {
           >
             <path className="near" d={`M0 ${size - at(3)}L${size - at(3)} 0H${size}V${at(3)}L${at(3)} ${size}H0Z`} />
             {dots.map(([a, b], i) => (
-              <circle key={i} cx={at(b)} cy={size - at(a)} r={i === on ? 8 : size < 480 ? 2.6 : 4} className={i === on ? "dot on" : "dot"} />
+              // every dot starts where a perfect answer would be and slides to where it really landed
+              <circle key={i} cx={at(b)} cy={size - at(a)} r={i === on ? 8 : size < 480 ? 2.6 : 4} className={i === on ? "dot on" : "dot"} style={{ "--off": `${(at(a) - at(b)).toFixed(1)}px`, "--late": i % 24 } as React.CSSProperties} />
             ))}
             {[10, 20, 30, 40, 50].map((v) => (
               <g key={v}>
@@ -69,35 +72,20 @@ function Dots() {
   );
 }
 
-const ROWS: [string, number][] = [
-  ["Caliper, from a photo", report.photo.all.miss],
-  ["The same, if you tape your own waist and hips", report.tape.all.miss],
-  ["Height and waist formula (RFM), with a tape", report.rfm.all.fair],
-  ["BMI formula", report.bmi.all.fair],
-];
-
 export function Below({ onStart }: { onStart: () => void }) {
-  const worst = Math.max(...ROWS.map((r) => r[1]));
+  const page = useRef<HTMLDivElement>(null);
+  useEntrance(page);
   return (
-    <>
+    <div ref={page}>
       <section className="wide close-up" id="accuracy">
+        <Gauge />
         <div className="wide-in">
-          <div>
-            <h2>How close it gets</h2>
+          <div data-in="no">
             <p className="lead">
-              On average it misses a hospital DXA scanner by {one(report.photo.all.miss)} points. {Math.round(report.photo.all.within5 * 100)}% of people land within 5.
+              On average, a photo misses by {one(report.photo.all.miss)} points. {Math.round(report.photo.all.within5 * 100)}% of people land within 5.
             </p>
-            <ul className="misses">
-              {ROWS.map(([name, v]) => (
-                <li key={name}>
-                  <span>{name}</span>
-                  <b>{one(v)}</b>
-                  <i style={{ width: `${(v / worst) * 100}%` }} />
-                </li>
-              ))}
-            </ul>
             <p>
-              Average miss in points, on the same {report.people.hips.toLocaleString("en-US")} adults, none of them seen in training. The two formulas had their usual bias on this scanner removed first, so this is them at their best.
+              All four were tried on the same {report.people.hips.toLocaleString("en-US")} adults, none of them seen in training. The two formulas had their usual bias on this scanner removed first, so this is them at their best.
             </p>
             <p>
               One honest gap: nobody has published photos next to DXA scans. So the photo half was tested on {report.girths.all.people} people with 3D-scanned girths, the fat half on CDC scans, and the chart joins the two by giving each CDC participant girths that are wrong in exactly the way the photo half was.
@@ -107,9 +95,15 @@ export function Below({ onStart }: { onStart: () => void }) {
         </div>
       </section>
 
-      <section className="wide questions" id="questions">
-        <h2>Fair questions</h2>
-        <div className="answers">
+      <section className="questions" id="questions">
+        <div className="near" data-in="no">
+          <h2>Fair questions</h2>
+          <picture>
+            <source media="(prefers-color-scheme: dark)" srcSet="/art/caliper-close-dark-half.webp 1200w, /art/caliper-close-dark.webp 2400w" sizes="(max-width: 819px) 160vw, 100vw" />
+            <img src="/art/caliper-close.webp" srcSet="/art/caliper-close-half.webp 1200w, /art/caliper-close.webp 2400w" sizes="(max-width: 819px) 160vw, 100vw" width="2400" height="1160" alt="An old steel vernier caliper lying on its side, seen from close to its jaws." loading="lazy" />
+          </picture>
+        </div>
+        <div className="answers" data-in="no">
           <p>
             <b>Where does my photo go?</b> Nowhere. The model comes to your browser and the photo stays there. There is no server to send it to, and it is gone when you close the page.
           </p>
@@ -153,13 +147,16 @@ export function Below({ onStart }: { onStart: () => void }) {
             Code and training scripts
           </a>
         </p>
-        <p className="sign" aria-hidden="true">
-          caliper
+        <p className="sign" aria-hidden="true" data-in="no">
+          {[..."caliper"].map((c, i) => (
+            <span key={i}>{c}</span>
+          ))}
         </p>
         <p className="credits">
-          Outlines: BodyM, Amazon, CC BY-NC 4.0. Scans: NHANES, CDC. Person finder: MediaPipe, Google. Heads: Albrecht Dürer, Four Books on Human Proportion, 1528, The Metropolitan Museum of Art. For adults. Not a medical device.
+          Outlines and volunteers: <a href="https://registry.opendata.aws/bodym/">BodyM</a>, Amazon, CC BY-NC 4.0. Scans: NHANES, CDC. Person finder: MediaPipe, Google. Heads: Albrecht Dürer, Four Books on Human Proportion, 1528, The Metropolitan Museum of Art. Steel caliper:{" "}
+          <a href="https://api.aucklandmuseum.com/id/humanhistory/object/608715">Auckland War Memorial Museum Tāmaki Paenga Hira, 2004.51.42</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, cut out and recoloured here. For adults. Not a medical device.
         </p>
       </footer>
-    </>
+    </div>
   );
 }
